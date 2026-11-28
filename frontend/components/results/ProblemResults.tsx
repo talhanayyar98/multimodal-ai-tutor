@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import AiSparkle from "@/components/AiSparkle";
 import { ArrowRightIcon } from "@/components/collect/icons";
+import { HELP_LABEL } from "@/lib/nudges";
 import { formatClock, isModelState, type ProblemRecord, type Summary } from "@/lib/problemReport";
 import { answerText, DIFFICULTY_LABEL } from "@/lib/problems";
 import ShareBars from "./ShareBars";
@@ -31,13 +32,17 @@ function journey(rec: ProblemRecord, withStates: boolean): Row[] {
         rows.push({ t: e.t, what: "Hint arrived (you tapped Hint)" });
         break;
       case "nudge":
-        rows.push({ t: e.t, what: "Check-in help arrived" });
+        rows.push({ t: e.t, what: e.help === "easier" ? "The easier version arrived" : "Check-in help arrived" });
         break;
       case "chat":
         rows.push({ t: e.t, what: "The tutor replied in the chat" });
         break;
       case "nudge-offered":
-        rows.push({ t: e.t, what: "The tutor noticed and offered help", state: e.state });
+        rows.push({
+          t: e.t,
+          what: `The tutor noticed and offered ${e.help ? HELP_LABEL[e.help] : "help"}`,
+          state: e.state,
+        });
         break;
       case "nudge-accepted":
         rows.push({ t: e.t, what: "You said yes" });

@@ -67,9 +67,15 @@ Signal batches leave every 5 s; the header shows the latest inferred state and
 
 - **Check-ins (adaptive group only):** when two readings in a row (≈10 s) say
   confused, bored or frustrated, the tutor offers help in a bubble above the
-  chat input: a hint, a more interesting retelling, or small steps. On "yes",
+  chat input: a hint, a more interesting retelling, or small steps. If the
+  learner still looks confused or frustrated on the same problem after an
+  earlier check-in, or has answered wrong twice, the offer is an **easier
+  version** of the problem to try in the chat first (reduce difficulty, at
+  most once per problem; the problem on screen never changes). On "yes",
   `POST /api/nudge` asks Gemini for that kind of help. Rules (cooldown, max per
-  problem, expiry) are in `frontend/lib/nudges.ts`.
+  problem, expiry, when the easier version is offered) are in
+  `frontend/lib/nudges.ts`; the help kind is logged as `help` on
+  `problemevents` and `hints`.
 - **Results:** after each solved (or skipped) problem a dialog shows stars,
   points, the inferred state over time with hints and answers marked, the
   state mix before vs after the first hint, and a moment-by-moment table; then
@@ -236,7 +242,7 @@ analysis with `{ synthetic: { $ne: true } }` on `participants`.
 | `POST /api/signals` (backend) | 5 s batch in, stored + forwarded to ML → `{ ok, state }`                                    |
 | `GET /api/hint/:sessionId`    | ML state + Gemini hint → `{ hint, state, abGroup }` (`?problem=…`)                          |
 | `POST /api/chat/:sessionId`   | `{ message, history, problem }` → state-conditioned tutor reply `{ reply, state, abGroup }` |
-| `POST /api/nudge/:sessionId`  | `{ state: confused\|bored\|frustrated, problem, solution?, wrongAnswers? }` → help for an accepted check-in `{ reply, state }` (403 for control sessions; stored in `hints` with `kind: "nudge"`) |
+| `POST /api/nudge/:sessionId`  | `{ state: confused\|bored\|frustrated, help?: hint\|fun\|steps\|easier, problem, solution?, wrongAnswers? }` → help for an accepted check-in `{ reply, state, help }` (403 for control sessions; stored in `hints` with `kind: "nudge"` and `help`) |
 | `POST /api/problem-events`    | `{ sessionId, type, t, problemId, … }` → main-page problem flow (shown, attempt, hint, chat, nudge-offered/accepted/dismissed/expired, nudge, solved, skipped, unfinished) into `problemevents`; 202 without MongoDB |
 | `POST /infer` (ml-service)    | `{ features: number[][] }` → `{ state, probs }`                                             |
 
