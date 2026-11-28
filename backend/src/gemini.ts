@@ -2,7 +2,7 @@ import { ApiError, GoogleGenAI } from "@google/genai";
 import type { AbGroup } from "./store";
 
 // Override with GEMINI_MODEL in backend/.env (gemini-2.5-flash is closed to new API users).
-const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash";
+const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite";
 
 // ---------- calling Gemini, with one retry and a "busy" fallback ----------
 
@@ -24,7 +24,8 @@ const TRANSIENT_STATUS = new Set([429, 500, 502, 503, 504]);
 export const BUSY_TEXT = {
   hint: "Sorry, I'm a little overloaded right now and couldn't come up with a hint. Give me a few seconds, then tap Hint again.",
   chat: "Sorry, I'm a little overloaded right now and couldn't answer that. Give me a few seconds, then send your message again.",
-  nudge: "Sorry, I'm a little overloaded right now and couldn't put that together. Give me a few seconds, then tap Hint and I'll try again.",
+  nudge:
+    "Sorry, I'm a little overloaded right now and couldn't put that together. Give me a few seconds, then tap Hint and I'll try again.",
 } as const;
 type ReplyKind = keyof typeof BUSY_TEXT;
 
@@ -47,7 +48,10 @@ async function askGemini(kind: ReplyKind, prompt: string): Promise<TutorText> {
   const busy: TutorText = { text: BUSY_TEXT[kind], fallback: true };
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    if (!warnedNoKey) console.warn("[gemini] GEMINI_API_KEY is not set: every tutor reply will be the busy notice");
+    if (!warnedNoKey)
+      console.warn(
+        "[gemini] GEMINI_API_KEY is not set: every tutor reply will be the busy notice",
+      );
     warnedNoKey = true;
     return busy;
   }
@@ -64,7 +68,10 @@ async function askGemini(kind: ReplyKind, prompt: string): Promise<TutorText> {
       if (!text) throw new EmptyReplyError();
       return { text, fallback: false };
     } catch (err) {
-      const retry = attempt === 1 && isTransient(err) && Date.now() - started < RETRY_WITHIN_MS;
+      const retry =
+        attempt === 1 &&
+        isTransient(err) &&
+        Date.now() - started < RETRY_WITHIN_MS;
       console.warn(
         `[gemini] ${kind} attempt ${attempt} failed after ${Date.now() - started} ms (${describe(err)})` +
           (retry ? ", retrying" : ", sending the busy notice"),
@@ -84,10 +91,13 @@ function isTransient(err: unknown): boolean {
 }
 
 function describe(err: unknown): string {
-  if (err instanceof ApiError) return `HTTP ${err.status}: ${err.message.slice(0, 160)}`;
+  if (err instanceof ApiError)
+    return `HTTP ${err.status}: ${err.message.slice(0, 160)}`;
   const e = err as Error;
   const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError";
-  return timedOut ? `no reply within ${ATTEMPT_TIMEOUT_MS / 1000} s` : String(e?.message ?? err);
+  return timedOut
+    ? `no reply within ${ATTEMPT_TIMEOUT_MS / 1000} s`
+    : String(e?.message ?? err);
 }
 
 // ---------- hints (the Hint button) ----------
@@ -103,7 +113,8 @@ export function generateHint(ctx: HintContext): Promise<TutorText> {
 }
 
 function buildPrompt({ state, abGroup, problem }: HintContext): string {
-  const problemText = problem ?? "the exercise the student is currently working on";
+  const problemText =
+    problem ?? "the exercise the student is currently working on";
   const base =
     `You are a tutor inside an intelligent tutoring system. The student is working on: ` +
     `"${problemText}". Reply with a single short hint (at most two sentences) that nudges ` +
@@ -132,10 +143,20 @@ export function generateChatReply(ctx: ChatContext): Promise<TutorText> {
   return askGemini("chat", buildChatPrompt(ctx));
 }
 
-function buildChatPrompt({ state, abGroup, problem, history, message }: ChatContext): string {
-  const problemText = problem ?? "the exercise the student is currently working on";
+function buildChatPrompt({
+  state,
+  abGroup,
+  problem,
+  history,
+  message,
+}: ChatContext): string {
+  const problemText =
+    problem ?? "the exercise the student is currently working on";
   const transcript = history
-    .map((turn) => `${turn.role === "student" ? "Student" : "Tutor"}: ${turn.text}`)
+    .map(
+      (turn) =>
+        `${turn.role === "student" ? "Student" : "Tutor"}: ${turn.text}`,
+    )
     .join("\n");
   // Adaptive only: a check-in may have put an easier practice problem in the chat.
   const stateLine =
@@ -216,7 +237,12 @@ export function generateNudge(ctx: NudgeContext): Promise<TutorText> {
   return askGemini("nudge", buildNudgePrompt(ctx));
 }
 
-function buildNudgePrompt({ help, problem, solution, wrongAnswers }: NudgeContext): string {
+function buildNudgePrompt({
+  help,
+  problem,
+  solution,
+  wrongAnswers,
+}: NudgeContext): string {
   const lines = [
     `You are a friendly tutor inside an intelligent tutoring system. Webcam and mouse signals ` +
       `suggested that the student needs support, so you checked in with them. ${NUDGE_STYLE[help]}`,
@@ -224,10 +250,14 @@ function buildNudgePrompt({ help, problem, solution, wrongAnswers }: NudgeContex
     `Problem: "${problem}"`,
   ];
   if (wrongAnswers.length > 0) {
-    lines.push(`Their wrong answers so far: ${wrongAnswers.join(", ")}. If one reveals a misconception, gently address it.`);
+    lines.push(
+      `Their wrong answers so far: ${wrongAnswers.join(", ")}. If one reveals a misconception, gently address it.`,
+    );
   }
   if (solution) {
-    lines.push(`Worked solution, for your reference only. Never reveal the final answer or give it away: ${solution}`);
+    lines.push(
+      `Worked solution, for your reference only. Never reveal the final answer or give it away: ${solution}`,
+    );
   }
   lines.push(
     ``,
