@@ -25,7 +25,6 @@ import argparse
 import json
 import os
 import random
-import re
 from bisect import bisect_right
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -40,6 +39,7 @@ from sklearn.model_selection import GroupShuffleSplit, StratifiedGroupKFold
 from torch import nn
 
 from model import FEATURE_DIM, STATES, CognitiveStateLSTM
+from mongo import mongo_uri
 from preprocess import Scaler
 from visualize import write_html
 
@@ -62,20 +62,6 @@ LABELS = list(range(len(STATES)))
 ROOT = Path(__file__).resolve().parent
 
 # ---------- data ----------
-
-
-def mongo_uri(cli_value: str | None) -> str:
-    """--mongo-uri, else $MONGODB_URI, else backend/.env, else the local default."""
-    if cli_value:
-        return cli_value
-    if os.environ.get("MONGODB_URI"):
-        return os.environ["MONGODB_URI"]
-    env_file = ROOT.parent / "backend" / ".env"
-    if env_file.exists():
-        match = re.search(r"^MONGODB_URI=(.+)$", env_file.read_text(), re.MULTILINE)
-        if match:
-            return match.group(1).strip()
-    return "mongodb://127.0.0.1:27017/adaptive-tutor"
 
 
 def load_examples(uri: str, data: str) -> tuple[dict[str, np.ndarray], dict[str, object]]:

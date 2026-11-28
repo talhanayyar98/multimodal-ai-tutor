@@ -8,3 +8,7 @@ __pycache__/
 .env
 .DS_Store
 ml-service/runs/
+ml-service/ab-reports/
+
+# mongodump backups (participant data, never commit)
+db-backups/

@@ -11,7 +11,8 @@
     "dev:ml": "cd ml-service && .venv/bin/uvicorn main:app --reload --port 8000",
     "install:all": "npm install --prefix frontend && npm install --prefix backend && npm run install:ml",
     "install:ml": "cd ml-service && (command -v python3.12 >/dev/null 2>&1 && python3.12 -m venv .venv || python3 -m venv .venv) && .venv/bin/pip install -r requirements.txt",
-    "train": "cd ml-service && .venv/bin/python train.py"
+    "train": "cd ml-service && .venv/bin/python train.py",
+    "ab-report": "cd ml-service && .venv/bin/python ab_report.py"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"
