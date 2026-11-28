@@ -1,6 +1,6 @@
 // What happened during one problem, and the numbers on its results screen.
 
-import type { Reading } from "./nudges";
+import type { NudgeHelp, Reading } from "./nudges";
 import { DIFFICULTY_POINTS, type Problem } from "./problems";
 
 /**
@@ -29,6 +29,8 @@ export interface TimelineEvent {
   t: number;
   type: TimelineEventType;
   state?: string;
+  /** Check-in events: which help was offered / arrived. */
+  help?: NudgeHelp;
   answer?: string;
   correct?: boolean;
 }

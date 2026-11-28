@@ -61,6 +61,9 @@ const HintSchema = new Schema({
   // "manual": the Hint button. "nudge": help the learner accepted from a
   // state-triggered check-in (adaptive group only); `state` is the state it was offered for.
   kind: { type: String, enum: ["manual", "nudge"], default: "manual" },
+  // kind "nudge" only: the help the learner said yes to (hint | fun | steps | easier, gemini.ts NUDGE_HELP).
+  // "easier" = reduce difficulty: an easier practice version of the same problem, posed in the chat.
+  help: String,
   // true: Gemini failed and `text` is the "busy" notice (gemini.ts BUSY_TEXT), not real help.
   fallback: Boolean,
   createdAt: { type: Date, default: Date.now },
@@ -98,6 +101,8 @@ const ProblemEventSchema = new Schema({
   answer: String,
   correct: Boolean,
   state: String,
+  // nudge-* and nudge events: the help offered (hint | fun | steps | easier). Unset before 2026-11-28.
+  help: String,
   t: { type: Number, required: true }, // client epoch ms, same clock as the signal windows
   receivedAt: { type: Date, default: Date.now },
 });

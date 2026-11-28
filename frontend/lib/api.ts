@@ -142,7 +142,7 @@ export interface NudgeResponse {
 /** Help from a state-triggered check-in the learner accepted (adaptive group only). */
 export async function fetchNudge(
   sessionId: string,
-  body: { state: string; problem: string; solution?: string; wrongAnswers: string[] },
+  body: { state: string; help: string; problem: string; solution?: string; wrongAnswers: string[] },
 ): Promise<NudgeResponse> {
   return parse(
     await fetch(`${BACKEND_URL}/api/nudge/${sessionId}`, {
@@ -180,6 +180,8 @@ export interface ProblemEventBody {
   answer?: string;
   correct?: boolean;
   state?: string;
+  /** Check-in events: hint | fun | steps | easier (lib/nudges.ts NUDGE_HELP). */
+  help?: string;
 }
 
 /** Fire and forget: logging must never get in the learner's way. */

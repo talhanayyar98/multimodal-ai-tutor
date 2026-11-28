@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { logProblemEvent, type ProblemEventBody, type SessionInfo } from "@/lib/api";
-import { NUDGE_RULES, nudgeToOffer, type NudgeOffer, type Reading } from "@/lib/nudges";
+import { helpFor, NUDGE_RULES, nudgeToOffer, type NudgeHelp, type NudgeOffer, type Reading } from "@/lib/nudges";
 import {
   sessionStats,
   summarize,
@@ -60,7 +60,15 @@ export function useTutorSession(
   const activeRef = useRef<ActiveProblem | null>(null);
   const sessionRef = useRef<SessionInfo | null>(null);
   const done = useRef(false); // solved or skipped: stop logging
-  const nudgeMeta = useRef({ offers: 0, lastHelpAt: null as number | null, nextId: 1 });
+  // Per problem: offers so far, the confused/frustrated ones among them, and
+  // whether the easier version was offered yet (see helpFor in lib/nudges.ts).
+  const nudgeMeta = useRef({
+    offers: 0,
+    troubleOffers: 0,
+    easierOffered: false,
+    lastHelpAt: null as number | null,
+    nextId: 1,
+  });
   const counter = useRef({ uid: 0, number: 0 });
   const recent = useRef<Problem[]>([]);
 
@@ -95,7 +103,7 @@ export function useTutorSession(
     };
     log.current = { readings: [], events: [] };
     done.current = false;
-    nudgeMeta.current = { ...nudgeMeta.current, offers: 0, lastHelpAt: null };
+    nudgeMeta.current = { ...nudgeMeta.current, offers: 0, troubleOffers: 0, easierOffered: false, lastHelpAt: null };
     activeRef.current = next;
     setActive(next);
     setNudge(null);
@@ -147,8 +155,8 @@ export function useTutorSession(
     const t = Date.now();
     nudgeMeta.current.lastHelpAt = t;
     const type = `nudge-${outcome}` as const;
-    addEvent({ t, type, state: offer.state });
-    logEvent({ type, t, state: offer.state });
+    addEvent({ t, type, state: offer.state, help: offer.help });
+    logEvent({ type, t, state: offer.state, help: offer.help });
   }
 
   // Re-checked whenever a reading arrives (every 5 s) or the chat goes idle.
@@ -163,10 +171,18 @@ export function useTutorSession(
       offersSoFar: nudgeMeta.current.offers,
     });
     if (!state) return;
-    nudgeMeta.current.offers++;
-    setNudge({ id: nudgeMeta.current.nextId++, state, offeredAt: now });
-    addEvent({ t: now, type: "nudge-offered", state });
-    logEvent({ type: "nudge-offered", t: now, state });
+    const meta = nudgeMeta.current;
+    const help = helpFor(state, {
+      troubleOffersSoFar: meta.troubleOffers,
+      wrongAnswers: log.current.events.filter((e) => e.type === "attempt" && !e.correct && e.answer).length,
+      easierOffered: meta.easierOffered,
+    });
+    meta.offers++;
+    if (state !== "bored") meta.troubleOffers++;
+    if (help === "easier") meta.easierOffered = true;
+    setNudge({ id: meta.nextId++, state, help, offeredAt: now });
+    addEvent({ t: now, type: "nudge-offered", state, help });
+    logEvent({ type: "nudge-offered", t: now, state, help });
   }, [logVersion, chatBusy, nudge, session?.abGroup]);
 
   useEffect(() => {
@@ -179,12 +195,13 @@ export function useTutorSession(
     resolveNudge(offer, accepted ? "accepted" : "dismissed");
   }
 
-  function handleReply(kind: "chat" | "hint" | "nudge", state?: string) {
+  /** `help`: which check-in help arrived (kind "nudge" only). */
+  function handleReply(kind: "chat" | "hint" | "nudge", state?: string, help?: NudgeHelp) {
     if (done.current) return;
     const t = Date.now();
     if (kind !== "chat") nudgeMeta.current.lastHelpAt = t;
-    addEvent({ t, type: kind, state });
-    logEvent({ type: kind, t, state });
+    addEvent({ t, type: kind, state, help });
+    logEvent({ type: kind, t, state, help });
   }
 
   // ---------- answering ----------

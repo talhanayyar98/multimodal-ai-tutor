@@ -21,7 +21,7 @@ export default function NudgeBubble({
   note: string;
   onAnswer: (accepted: boolean) => void;
 }) {
-  const copy = NUDGE_COPY[offer.state];
+  const copy = NUDGE_COPY[offer.help];
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -35,6 +35,7 @@ export default function NudgeBubble({
     <div
       className="nudge"
       data-state={offer.state}
+      data-help={offer.help}
       role="region"
       aria-label="The tutor is checking in"
       aria-live="polite"

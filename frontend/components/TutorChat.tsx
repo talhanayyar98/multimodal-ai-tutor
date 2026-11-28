@@ -5,7 +5,7 @@ import AiSparkle from "@/components/AiSparkle";
 import { ArrowRightIcon } from "@/components/collect/icons";
 import NudgeBubble from "@/components/NudgeBubble";
 import { fetchHint, fetchNudge, sendChat, type ChatTurn } from "@/lib/api";
-import { NUDGE_COPY, type NudgeOffer } from "@/lib/nudges";
+import { NUDGE_COPY, type NudgeHelp, type NudgeOffer } from "@/lib/nudges";
 
 const PROBLEM =
   "A fair six-sided die is rolled twice. What is the probability that the sum of the two rolls is at least 10?";
@@ -95,8 +95,8 @@ export default function TutorChat({
   nudgeContext?: { solution?: string; wrongAnswers: string[] };
   /** The learner answered the check-in; on yes the chat fetches the help itself. */
   onNudgeAnswer?: (offer: NudgeOffer, accepted: boolean) => void;
-  /** A tutor reply arrived ("nudge" = help from an accepted check-in). */
-  onReply?: (kind: "chat" | "hint" | "nudge", state?: string) => void;
+  /** A tutor reply arrived ("nudge" = help from an accepted check-in, of kind `help`). */
+  onReply?: (kind: "chat" | "hint" | "nudge", state?: string, help?: NudgeHelp) => void;
   onBusyChange?: (busy: boolean) => void;
   /** false: no "tuned to your state" tags on replies (study mode). */
   showStates?: boolean;
@@ -214,7 +214,7 @@ export default function TutorChat({
     const offer = nudge;
     onNudgeAnswer?.(offer, accepted);
     if (!accepted || !sessionId || busy) return;
-    const copy = NUDGE_COPY[offer.state];
+    const copy = NUDGE_COPY[offer.help];
     push("user", copy.userSays);
     setNudgeThinking(copy.thinking);
     setPending("nudge");
@@ -222,6 +222,7 @@ export default function TutorChat({
     try {
       const res = await fetchNudge(sessionId, {
         state: offer.state,
+        help: offer.help,
         problem,
         solution: nudgeContext?.solution,
         wrongAnswers: nudgeContext?.wrongAnswers ?? [],
@@ -232,7 +233,7 @@ export default function TutorChat({
         return;
       }
       push("hint", res.reply, offer.state, copy.tag);
-      onReply?.("nudge", offer.state);
+      onReply?.("nudge", offer.state, offer.help);
     } catch {
       if (conv !== conversation.current) return;
       pushNotice("I couldn't reach the server just now. Give it a few seconds, then tap Hint and I'll try again.");

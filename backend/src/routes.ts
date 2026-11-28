@@ -4,9 +4,12 @@ import { dbReady } from "./db";
 import {
   generateChatReply,
   generateHint,
+  DEFAULT_HELP,
   generateNudge,
+  NUDGE_HELP,
   NUDGE_STATES,
   type ChatTurn,
+  type NudgeHelp,
   type NudgeState,
 } from "./gemini";
 import { inferState, type ModelInfo } from "./ml";
@@ -243,18 +246,20 @@ router.post("/chat/:sessionId", async (req, res) => {
 // inference, so the help matches the offer.
 router.post("/nudge/:sessionId", async (req, res) => {
   const { sessionId } = req.params;
-  const { state, problem, solution, wrongAnswers } = req.body ?? {};
+  const { state, help: helpIn, problem, solution, wrongAnswers } = req.body ?? {};
   if (
     !(NUDGE_STATES as readonly unknown[]).includes(state) ||
+    (helpIn !== undefined && !(NUDGE_HELP as readonly unknown[]).includes(helpIn)) ||
     typeof problem !== "string" ||
     !problem.trim() ||
     problem.length > 2000
   ) {
     res.status(400).json({
-      error: `expected { state: ${NUDGE_STATES.join(" | ")}, problem: string, solution?: string, wrongAnswers?: string[] }`,
+      error: `expected { state: ${NUDGE_STATES.join(" | ")}, help?: ${NUDGE_HELP.join(" | ")}, problem: string, solution?: string, wrongAnswers?: string[] }`,
     });
     return;
   }
+  const help: NudgeHelp = helpIn ?? DEFAULT_HELP[state as NudgeState];
   const session = await findSession(sessionId);
   if (!session) {
     res.status(404).json({ error: "unknown session" });
@@ -268,6 +273,7 @@ router.post("/nudge/:sessionId", async (req, res) => {
 
   const { text: reply, fallback } = await generateNudge({
     state: state as NudgeState,
+    help,
     problem: problem.trim(),
     solution: str(solution, 2000),
     wrongAnswers: Array.isArray(wrongAnswers)
@@ -287,10 +293,11 @@ router.post("/nudge/:sessionId", async (req, res) => {
       abGroup: session.abGroup,
       problem: problem.trim(),
       kind: "nudge",
+      help,
       ...(fallback && { fallback: true }),
     }).catch(warnDb("nudge"));
   }
-  res.json({ reply, state, fallback });
+  res.json({ reply, state, help, fallback });
 });
 
 // Main-page problem flow. Best effort: without MongoDB the event is dropped (202).
@@ -330,6 +337,7 @@ router.post("/problem-events", async (req, res) => {
     answer: str(body.answer, 200),
     correct: typeof body.correct === "boolean" ? body.correct : undefined,
     state: str(body.state, 16),
+    help: (NUDGE_HELP as readonly unknown[]).includes(body.help) ? body.help : undefined,
     t: body.t,
   }).catch(warnDb("problem event"));
   res.status(201).json({ stored: true });

@@ -137,11 +137,14 @@ function buildChatPrompt({ state, abGroup, problem, history, message }: ChatCont
   const transcript = history
     .map((turn) => `${turn.role === "student" ? "Student" : "Tutor"}: ${turn.text}`)
     .join("\n");
+  // Adaptive only: a check-in may have put an easier practice problem in the chat.
   const stateLine =
     abGroup === "adaptive"
       ? ` Multimodal signals classify the student's current cognitive-affective state as "${state}" — ` +
         `adapt your tone and scaffolding to it (reassure if confused or frustrated, challenge if engaged, ` +
-        `re-energize if bored).`
+        `re-energize if bored). If you gave them an easier practice problem earlier in this conversation, ` +
+        `you may tell them whether their answer to that practice problem is right, then lead them back to ` +
+        `the original problem.`
       : "";
   return (
     `You are a supportive tutor chatting with a student in an intelligent tutoring system. ` +
@@ -158,9 +161,26 @@ function buildChatPrompt({ state, abGroup, problem, history, message }: ChatCont
 export const NUDGE_STATES = ["confused", "bored", "frustrated"] as const;
 export type NudgeState = (typeof NUDGE_STATES)[number];
 
+/**
+ * The help a check-in offers. Must match NUDGE_HELP in frontend/lib/nudges.ts.
+ * "easier" (reduce difficulty) is offered when a learner still looks confused or
+ * frustrated on the same problem; the frontend decides, see helpFor() there.
+ */
+export const NUDGE_HELP = ["hint", "fun", "steps", "easier"] as const;
+export type NudgeHelp = (typeof NUDGE_HELP)[number];
+
+/** The help for a state when the request names none. */
+export const DEFAULT_HELP: Record<NudgeState, NudgeHelp> = {
+  confused: "hint",
+  bored: "fun",
+  frustrated: "steps",
+};
+
 export interface NudgeContext {
   /** The state the tutor noticed and offered help for. */
   state: NudgeState;
+  /** The help the student said yes to. */
+  help: NudgeHelp;
   problem: string;
   /** The worked solution, so the help is correct; never shown to the student by the model. */
   solution?: string;
@@ -168,31 +188,38 @@ export interface NudgeContext {
   wrongAnswers: string[];
 }
 
-// What the student said yes to, per state (see NUDGE_COPY in frontend/lib/nudges.ts).
-const NUDGE_STYLE: Record<NudgeState, string> = {
-  confused:
+// What the student said yes to (see NUDGE_COPY in frontend/lib/nudges.ts).
+const NUDGE_STYLE: Record<NudgeHelp, string> = {
+  hint:
     "They seem confused, and they said yes when you offered a hint. Give ONE clear hint in at most " +
     "three short sentences: name the key idea in plain words, then suggest one concrete next step " +
     "they can do right now.",
-  bored:
+  fun:
     "They seem bored, and they said yes when you offered to make the problem more interesting. " +
     "Retell the same problem as a short, vivid scenario (for example a heist, a video game, a sports " +
     "final, a space mission or a cooking show — pick one that suits it), keeping exactly the same " +
     "numbers and maths, and end with a playful one-line challenge to solve it. At most four short sentences.",
-  frustrated:
+  steps:
     "They seem frustrated, and they said yes when you offered to go step by step. Start with one " +
     "short, warm, genuine sentence of encouragement, then break the problem into two or three small " +
     "numbered steps and walk them through only the first step. Leave the remaining steps for them.",
+  easier:
+    "They still look stuck on this problem, and they said yes when you offered to try an easier " +
+    "version first. Write ONE easier practice problem that uses the same idea or method, but is " +
+    "simpler: smaller or rounder numbers, or one step fewer. It must be a different problem with a " +
+    "different answer. Start with one short, warm sentence, then state the easier problem clearly and " +
+    "ask them to type their answer to it here in the chat. End by saying that once they have it, the " +
+    "same idea works for the original problem. Do not solve the easier problem. At most four short sentences.",
 };
 
 export function generateNudge(ctx: NudgeContext): Promise<TutorText> {
   return askGemini("nudge", buildNudgePrompt(ctx));
 }
 
-function buildNudgePrompt({ state, problem, solution, wrongAnswers }: NudgeContext): string {
+function buildNudgePrompt({ help, problem, solution, wrongAnswers }: NudgeContext): string {
   const lines = [
     `You are a friendly tutor inside an intelligent tutoring system. Webcam and mouse signals ` +
-      `suggested that the student needs support, so you checked in with them. ${NUDGE_STYLE[state]}`,
+      `suggested that the student needs support, so you checked in with them. ${NUDGE_STYLE[help]}`,
     ``,
     `Problem: "${problem}"`,
   ];
