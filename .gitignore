@@ -12,3 +12,6 @@ ml-service/ab-reports/
 
 # mongodump backups (participant data, never commit)
 db-backups/
+
+# exported participant data (share by hand, never commit)
+exports/
