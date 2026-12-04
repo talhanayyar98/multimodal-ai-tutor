@@ -26,6 +26,9 @@
 // Researcher-only URL options:
 //   ?test             test run: ST-code + isTest: true, with its own counter
 //                     and group blocks, so it never uses up a real slot.
+//   ?demo             every step in about 10 minutes, to show the study to someone:
+//                     3 problems (5 min at most) and 3 questions per quiz.
+//                     Always a test run, so it can't touch real data.
 //   ?limit=<seconds>  shorter time limit (10–3600 s) to try the time-up
 //                     ending; always a test run, so it can't touch real data.
 
@@ -56,8 +59,8 @@ import {
 } from "@/lib/api";
 import { EyeAccumulator, type EyeSample } from "@/lib/eyeSignals";
 import type { Features } from "@/lib/features";
-import { STUDY_PROBLEMS, STUDY_TIME_LIMIT_MS } from "@/lib/studyTask";
-import { TEST_FORMS } from "@/lib/studyTests";
+import { DEMO_PROBLEMS, DEMO_TIME_LIMIT_MIN, STUDY_PROBLEMS, STUDY_TIME_LIMIT_MIN } from "@/lib/studyTask";
+import { DEMO_TEST_FORMS, TEST_FORMS } from "@/lib/studyTests";
 
 type Step = "consent" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "posttest" | "done";
 /** How the tutoring ended: every problem done, time limit reached, or "End session". */
@@ -78,8 +81,12 @@ const END_TITLE: Record<TutoringEnd, string> = {
   "ended-early": "Ending the session",
 };
 
+/** The study itself, and the short demo of it (?demo). */
+const STUDY = { problems: STUDY_PROBLEMS, forms: TEST_FORMS, tutoringMin: STUDY_TIME_LIMIT_MIN, totalMin: 40 };
+const DEMO = { problems: DEMO_PROBLEMS, forms: DEMO_TEST_FORMS, tutoringMin: DEMO_TIME_LIMIT_MIN, totalMin: 10 };
+
 const DONE_NOTE = {
-  "all-done": `You worked through all ${STUDY_PROBLEMS.length} problems and both quizzes. Thank you for trying the tutor!`,
+  "all-done": "You worked through all the problems and both quizzes. Thank you for trying the tutor!",
   "time-up":
     "You finished both quizzes. Time ran out before the last problem, and that's completely fine. Thank you for trying the tutor!",
   "ended-early": "You ended the session early; everything up to that point is saved. Thank you for taking part!",
@@ -96,7 +103,8 @@ const WHERE: Partial<Record<Step, string>> = {
 export default function StudyPage() {
   const [step, setStep] = useState<Step>("consent");
   const [isTest, setIsTest] = useState(false);
-  const [timeLimitMs, setTimeLimitMs] = useState(STUDY_TIME_LIMIT_MS);
+  const [demo, setDemo] = useState(false);
+  const [customLimitMs, setCustomLimitMs] = useState<number | null>(null);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [testForms, setTestForms] = useState<NewStudyParticipant["testForms"] | null>(null);
   const [session, setSession] = useState<SessionInfo | null>(null);
@@ -113,9 +121,12 @@ export default function StudyPage() {
     const q = new URLSearchParams(window.location.search);
     const limitS = Number(q.get("limit"));
     const customLimit = q.has("limit") && Number.isFinite(limitS) && limitS >= 10 && limitS <= 3600;
-    if (customLimit) setTimeLimitMs(limitS * 1000);
-    setIsTest(q.has("test") || customLimit);
+    if (customLimit) setCustomLimitMs(limitS * 1000);
+    setDemo(q.has("demo"));
+    setIsTest(q.has("test") || q.has("demo") || customLimit);
   }, []);
+  const plan = demo ? DEMO : STUDY;
+  const timeLimitMs = customLimitMs ?? plan.tutoringMin * 60_000;
 
   // ---------- signals: face + mouse ----------
 
@@ -151,7 +162,7 @@ export default function StudyPage() {
   const tutoringActive = step === "tutoring" && tutoringEnd === null;
   const tutor = useTutorSession(tutoringActive ? session : null, {
     showStates: false,
-    sequence: STUDY_PROBLEMS,
+    sequence: plan.problems,
   });
   useSignalBatcher(tutoringActive ? (session?.sessionId ?? null) : null, collect, undefined, tutor.handleState);
 
@@ -347,6 +358,7 @@ export default function StudyPage() {
       {!(step === "done" && endedEarly) && (
         <StudyStepper
           step={step}
+          demo={demo}
           tutoringMinutes={timeLimitMs / 60_000}
           problem={onProblem}
           compact={withCamera}
@@ -359,12 +371,20 @@ export default function StudyPage() {
         </p>
       )}
 
-      {step === "consent" && <StudyConsent busy={starting} onAgree={handleAgree} />}
+      {step === "consent" && (
+        <StudyConsent
+          problems={plan.problems.length}
+          tutoringMinutes={plan.tutoringMin}
+          totalMinutes={plan.totalMin}
+          busy={starting}
+          onAgree={handleAgree}
+        />
+      )}
 
       {step === "pretest" && participantId && testForms && (
         <StudyTest
           test="pre"
-          items={TEST_FORMS[testForms.pre]}
+          items={plan.forms[testForms.pre]}
           participantId={participantId}
           onDone={handlePretestDone}
           onEndSession={askToEnd}
@@ -444,7 +464,7 @@ export default function StudyPage() {
       {step === "posttest" && participantId && testForms && (
         <StudyTest
           test="post"
-          items={TEST_FORMS[testForms.post]}
+          items={plan.forms[testForms.post]}
           participantId={participantId}
           onDone={handlePosttestDone}
           onEndSession={askToEnd}

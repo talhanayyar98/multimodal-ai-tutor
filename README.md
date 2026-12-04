@@ -279,6 +279,10 @@ tutoring while it is fresh and before the post-test can colour the ratings.
 Researcher-only URL options:
 
 - `?test`: your own trial runs (ST001… codes, `isTest: true`).
+- `?demo`: every step in about 10 minutes, to show the study to someone: 3 of
+  the 12 problems (5 minutes at most) and the 3 questions per quiz that mirror
+  them; both questionnaires in full. Always a test run. The main page links to
+  it as "Join the study (for demo)".
 - `?limit=<seconds>`: a shorter time limit (10–3600 s) to try the time-up
   ending. Always a test run, so it can't shorten a real participant's session.
 
