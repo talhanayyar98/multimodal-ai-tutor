@@ -52,8 +52,16 @@ p { margin: 0; }
 
 .c-adaptive { --c: var(--ga); }
 .c-control { --c: var(--gb); }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 18px; }
 .group { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 18px; }
+.two .group { margin-top: 0; max-width: 440px; }
 .group .change { margin-left: auto; }
+.slope { display: block; width: 100%; max-width: 440px; margin: 10px 0 6px; }
+.slope .grid { stroke: var(--border); }
+.slope .line { stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; }
+.slope .mark { fill: var(--c); stroke: var(--surface); stroke-width: 2; }
+.slope text { fill: var(--ink-2); font-size: 13px; }
+.slope .score { fill: var(--ink); font-size: 18px; font-weight: 600; stroke: var(--surface); stroke-width: 6; paint-order: stroke; }
 .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--c); flex: none; }
 .c-control .dot, .dot.c-control { border-radius: 2px; }
 .bar { display: grid; grid-template-columns: 62px minmax(0, 1fr) 44px; align-items: center; gap: 10px; margin-top: 8px; font-size: 15px; }
@@ -74,11 +82,20 @@ tbody tr:last-child td { border-bottom: 0; }
 td .dot { display: inline-block; margin-right: 8px; }
 ul { margin: 8px 0 0; padding-left: 20px; }
 li { margin-top: 4px; }
+/* The participants table has many columns: on a wide screen its card is wider than the rest. */
+.people { position: relative; left: 50%; transform: translateX(-50%); width: min(1180px, 100vw - 40px); }
+.people table { font-size: 14px; }
+.people th { font-size: 13px; line-height: 1.3; }
+.people th, .people td { padding: 8px; }
+.people :is(th, td):nth-child(-n+3) { text-align: left; }
+.people :is(th, td):first-child { padding-left: 0; }
+.people .uncounted td { color: var(--ink-2); opacity: .85; }
 summary { cursor: pointer; font-weight: 600; }
 details .sub { margin-top: 10px; }
 
 @media (max-width: 720px) {
   .three { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .two { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .card { padding: 18px 16px; }
 }
 </style>
@@ -160,7 +177,7 @@ function answer() {
 
 // ---------- the comparisons ----------
 
-function learningCard() {
+function quizCard() {
   const card = h("section", "card", h("h2", "", "Quiz score before and after the tutoring"),
     h("p", "sub", "Average share of questions answered right."));
   for (const g of GROUPS) {
@@ -174,6 +191,49 @@ function learningCard() {
       bar(g, "After", after, { unit: "%" }));
   }
   return card;
+}
+
+/** One group's average pre-test and post-test score, joined by a line. */
+function slope(g, pre, post) {
+  const W = 380, H = 214, X = [130, 290], y = (v) => 14 + 1.64 * (100 - v); // 0–100% from bottom to top
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const add = (tag, attrs, text) => {
+    const n = document.createElementNS(svg.namespaceURI, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text != null) n.textContent = text;
+    svg.append(n);
+  };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("class", `slope c-${g}`);
+  svg.setAttribute("role", "img");
+  add("title", {}, `${NAME[g]}: ${num(pre)}% on the pre-test, ${num(post)}% on the post-test`);
+  for (const v of [0, 50, 100]) {
+    add("line", { class: "grid", x1: 44, x2: W, y1: y(v), y2: y(v) });
+    add("text", { x: 36, y: y(v) + 4, "text-anchor": "end" }, `${v}%`);
+  }
+  add("line", { class: "line", x1: X[0], y1: y(pre), x2: X[1], y2: y(post) });
+  [pre, post].forEach((v, i) => {
+    if (g === "control") add("rect", { class: "mark", x: X[i] - 6, y: y(v) - 6, width: 12, height: 12, rx: 2 });
+    else add("circle", { class: "mark", cx: X[i], cy: y(v), r: 7 });
+    add("text", { class: "score", x: X[i] + (i ? 14 : -14), y: y(v) + 6, "text-anchor": i ? "start" : "end" }, `${num(v)}%`);
+    add("text", { x: X[i], y: H - 4, "text-anchor": "middle" }, i ? "Post-test" : "Pre-test");
+  });
+  return svg;
+}
+
+function learningCard() {
+  return h("section", "card", h("h2", "", "Learning: pre-test vs post-test"),
+    h("p", "sub", "Average quiz score before and after the tutoring. The more the line goes up, the more the group learned."),
+    h("div", "two", ...GROUPS.map((g) => {
+      const pre = average(g, (r) => (100 * r.pre) / r.quizTotal);
+      const post = average(g, (r) => (100 * r.post) / r.quizTotal);
+      const w = D.withinGroup[g];
+      const change = Math.round(post - pre); // not of the rounded scores: equal gains must look equal
+      return h("div", "", h("div", `group c-${g}`, h("span", "dot"), `${NAME[g]}, ${TUTOR[g]}`,
+        w.n ? h("span", "change", `${change > 0 ? "+" : ""}${num(change)} points`) : null),
+        ...(w.n ? [slope(g, pre, post), h("p", "sub", `${w.improved} of ${people(w.n)} scored higher after the tutoring.`)]
+          : [h("p", "sub", "Nobody finished yet.")]));
+    })));
 }
 
 function smallCard(title, text, key, get, unit = "") {
@@ -198,14 +258,34 @@ function notes() {
   return list.length ? h("section", "card", h("h2", "", "Good to know"), h("ul", "sub", ...list.map((t) => h("li", "", t)))) : "";
 }
 
+const STAGE = { consent: "consent", pretest: "pre-test", camera: "camera check", tutoring: "tutoring", tlx: "NASA-TLX", sus: "SUS", posttest: "post-test" };
+const STATUS = { "in-progress": "In progress", "ended-early": "Ended early" };
+const WORDS = { "face-ok": "on", "all-done": "all done", "time-up": "time up", "ended-early": "ended early" };
+
+/** Everyone who started, in the order they joined. */
 function participantsCard() {
-  const card = h("details", "card", h("summary", "", `Everyone who finished (${done.length})`),
-    table(["Participant", "Quiz before", "Quiz after", "Problems solved", "Workload", "Ease of use"],
-      done.map((r) => [
-        h("span", "", h("span", `dot c-${r.group}`), `${r.id} (${NAME[r.group].slice(-1)})`),
-        `${num(r.pre)} of ${r.quizTotal}`, `${num(r.post)} of ${r.quizTotal}`, `${r.solved} of ${r.problemsTotal}`, num(r.tlxRaw), num(r.sus),
-      ])));
-  card.open = done.length <= 10; // a long list starts closed
+  const word = (v) => WORDS[v] || v || "–";
+  const rows = D.participants.map((r) => {
+    const finished = r.status === "completed";
+    const tutored = (v) => (r.shown ? v : "–"); // nothing to report before the tutoring
+    // Someone who did not finish: out of what they got to see.
+    const quiz = (right, answered) => (right == null ? "–" : `${right} of ${finished ? r.quizTotal : answered}`);
+    return [
+      r.id,
+      h("span", "", h("span", `dot c-${r.group}`), NAME[r.group].slice(-1)),
+      finished ? "Finished" : `${STATUS[r.status] || r.status}: ${STAGE[r.stage] || r.stage}`,
+      quiz(r.pre, r.preAnswered), quiz(r.post, r.postAnswered), r.gain == null ? "–" : `${r.gain > 0 ? "+" : ""}${num(r.gain)}`,
+      tutored(`${r.solved} of ${finished ? r.problemsTotal : r.shown}`), tutored(r.wrong), tutored(r.help),
+      r.group === "adaptive" ? tutored(`${r.accepted} of ${r.offered}`) : "–",
+      tutored(r.busy), num(r.tlxRaw), num(r.sus), word(r.camera), word(r.tutoringEnd), r.testOrder || "–",
+    ];
+  });
+  const card = h("section", "card people", h("h2", "", `Participants (${D.participants.length})`),
+    h("p", "sub", "Everyone who started. Grey rows did not finish, so they are not counted in the comparisons. " +
+      "Check-ins: offers of help accepted (Group A only)."),
+    table(["Code", "Group", "Status", "Pre\u2011test", "Post\u2011test", "Gain", "Problems solved", "Wrong answers", "Help received", "Check\u2011ins",
+      "Tutor busy", "Workload", "Ease of\u00a0use", "Camera", "Tutoring ended", "Test order"], rows)); // \u2011, \u00a0: no line break
+  card.querySelectorAll("tbody tr").forEach((tr, i) => tr.classList.toggle("uncounted", D.participants[i].status !== "completed"));
   return card;
 }
 
@@ -235,15 +315,16 @@ const [title, text] = answer();
 report.append(h("section", "card", h("p", "answer", title), h("p", "", text)));
 if (done.length) {
   report.append(
+    quizCard(),
     learningCard(),
     h("div", "three",
       smallCard("Problems solved", "Share of the tutoring problems. Higher is better.", "solved", (r) => (100 * r.solved) / r.problemsTotal, "%"),
       smallCard("Workload", "How demanding it felt, 0–100 (NASA-TLX). Lower is better.", "tlxRaw", (r) => r.tlxRaw),
       smallCard("Ease of use", "Rating of the tutor, 0–100 (SUS). Higher is better, 68 is average.", "sus", (r) => r.sus)),
-    notes(),
-    participantsCard());
+    notes());
   if (tested) report.append(statsCard());
 }
+if (D.participants.length) report.append(participantsCard());
 const when = new Date(D.generatedAt).toLocaleDateString("en-GB", { dateStyle: "long" });
 const foot = h("p", "sub", `Data from ${when}. Full details are in the CSV files next to this page.`);
 foot.style.marginTop = "20px";

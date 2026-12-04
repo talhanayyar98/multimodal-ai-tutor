@@ -365,8 +365,9 @@ npm run ab-report -- --demo           # made-up participants, to preview the pag
 Each run writes a new git-ignored folder `ml-service/ab-reports/<time>/`:
 
 - `report.html`: the short version, one page that opens offline. The result in
-  one sentence, then Group A vs Group B on quiz score before and after, problems
-  solved, workload (NASA-TLX) and ease of use (SUS), and everyone who finished.
+  one sentence, then Group A vs Group B on learning (pre-test vs post-test),
+  problems solved, workload (NASA-TLX) and ease of use (SUS), and a table of
+  everyone who started.
 - `participants.csv`, `problems.csv`, `test_answers.csv`: all the data in detail,
   for SPSS, R or Excel. `summary.json`: every statistic, also the ones the page
   leaves out (such as the six TLX scales and quiz-form difficulty).
