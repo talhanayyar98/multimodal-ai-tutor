@@ -15,3 +15,6 @@ db-backups/
 
 # exported participant data (share by hand, never commit)
 exports/
+
+# personal demo notes
+CHEATSHEET.md
