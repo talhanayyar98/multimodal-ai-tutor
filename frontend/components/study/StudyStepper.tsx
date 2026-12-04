@@ -19,9 +19,8 @@ const LABEL: Record<Shown, string> = {
 
 // Rough minutes per step, only for the "about N min left" estimate. The
 // tutoring's share is its time limit: an upper bound, not a countdown.
-const QUIZ_MIN = 6;
-const QUESTIONNAIRE_MIN = 2;
-const FIXED_MIN = { consent: 2, pretest: QUIZ_MIN, camera: 1, posttest: QUIZ_MIN };
+const STUDY_MIN = { consent: 2, pretest: 6, camera: 1, questionnaire: 2, posttest: 6 };
+const DEMO_MIN = { consent: 0.5, pretest: 1, camera: 0.5, questionnaire: 1, posttest: 1 };
 
 function shownStep(step: StudyStep): Shown | "done" {
   return step === "tlx" || step === "sus" ? "feedback" : step;
@@ -34,11 +33,14 @@ function shownStep(step: StudyStep): Shown | "done" {
  */
 export default function StudyStepper({
   step,
+  demo,
   tutoringMinutes,
   problem,
   compact,
 }: {
   step: StudyStep;
+  /** The short demo: fewer questions, so shorter estimates. */
+  demo: boolean;
   /** The tutoring's time limit. */
   tutoringMinutes: number;
   /** The problem on screen during the tutoring. */
@@ -49,13 +51,14 @@ export default function StudyStepper({
   const shown = shownStep(step);
   const current = shown === "done" ? SHOWN.length : SHOWN.indexOf(shown);
 
+  const fixed = demo ? DEMO_MIN : STUDY_MIN;
   const minutes = (id: Shown) =>
-    id === "tutoring" ? tutoringMinutes : id === "feedback" ? 2 * QUESTIONNAIRE_MIN : FIXED_MIN[id];
+    id === "tutoring" ? tutoringMinutes : id === "feedback" ? 2 * fixed.questionnaire : fixed[id];
 
   let remaining = 0;
   SHOWN.forEach((id, i) => {
     if (i > current) remaining += minutes(id);
-    else if (i === current) remaining += step === "sus" ? QUESTIONNAIRE_MIN : minutes(id);
+    else if (i === current) remaining += step === "sus" ? fixed.questionnaire : minutes(id);
   });
 
   const summary =

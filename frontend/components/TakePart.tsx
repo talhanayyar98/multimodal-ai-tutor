@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon, ClockIcon, PulseIcon, TargetIcon } from "@/components/collect/icons";
 
-/** Strip under the main page's header: the two ways to take part in the research. */
+/** Strip under the main page's header: the two ways to take part in the research, and the study's short demo. */
 export default function TakePart() {
   return (
     <section className="take-part" aria-labelledby="take-part-title">
@@ -30,6 +30,18 @@ export default function TakePart() {
             <b>Join the study</b>
             <small>
               <ClockIcon size={12} /> ~40 min · learn with the tutor
+            </small>
+          </span>
+          <ArrowRightIcon size={16} className="take-part-arrow" />
+        </Link>
+        <Link href="/study?demo" className="take-part-link" data-kind="study">
+          <span className="take-part-icon">
+            <TargetIcon size={17} />
+          </span>
+          <span className="take-part-text">
+            <b>Join the study (for demo)</b>
+            <small>
+              <ClockIcon size={12} /> ~10 min · every step, shorter
             </small>
           </span>
           <ArrowRightIcon size={16} className="take-part-arrow" />

@@ -4,1054 +4,250 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A/B study report</title>
-<!-- Template for ab_report.py: the placeholder in #report-data (below) is replaced by the study's JSON. -->
+<!-- Template for ab_report.py: the placeholder in #report-data (below) is replaced by the study's JSON.
+     Kept short on purpose: details belong in the CSV files and summary.json next to the report. -->
 <style>
 :root {
   color-scheme: light;
   --page: #f9f9f7;
   --surface: #fcfcfb;
-  --surface-2: #f2f1ed;
-  --border: rgba(11, 11, 11, 0.10);
+  --track: #eeede8;
+  --border: rgba(11, 11, 11, 0.12);
   --ink: #0b0b0b;
   --ink-2: #52514e;
-  --muted: #7a7873;
-  --grid: #e1e0d9;
-  --axis: #c3c2b7;
   --ga: #257de0; /* Group A, adaptive */
   --gb: #f47230; /* Group B, standard tutor */
-  --good: #006c10;
   --warn-bg: #fdf1d6;
   --warn-ink: #5e4100;
-  --info-bg: #e6effb;
-  --info-ink: #153a6b;
 }
 @media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
+  :root {
     color-scheme: dark;
     --page: #0d0d0d;
     --surface: #1a1a19;
-    --surface-2: #242422;
-    --border: rgba(255, 255, 255, 0.10);
+    --track: #2a2a28;
+    --border: rgba(255, 255, 255, 0.12);
     --ink: #f0efec;
     --ink-2: #c3c2b7;
-    --muted: #8f8d87;
-    --grid: #2c2c2a;
-    --axis: #44433f;
     --ga: #338ced;
     --gb: #e76624;
-    --good: #53c556;
     --warn-bg: #3a2f14;
     --warn-ink: #f3d48c;
-    --info-bg: #17263a;
-    --info-ink: #b8d3f5;
   }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0d0d0d;
-  --surface: #1a1a19;
-  --surface-2: #242422;
-  --border: rgba(255, 255, 255, 0.10);
-  --ink: #f0efec;
-  --ink-2: #c3c2b7;
-  --muted: #8f8d87;
-  --grid: #2c2c2a;
-  --axis: #44433f;
-  --ga: #338ced;
-  --gb: #e76624;
-  --good: #53c556;
-  --warn-bg: #3a2f14;
-  --warn-ink: #f3d48c;
-  --info-bg: #17263a;
-  --info-ink: #b8d3f5;
 }
 
 * { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--ink);
-  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-main { max-width: 1080px; margin: 0 auto; padding: 40px 16px 72px; }
-.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
-h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
-h2 { font-size: 19px; line-height: 1.3; margin: 0 0 6px; }
-h3 { font-size: 15px; margin: 28px 0 4px; }
-p { margin: 0 0 10px; }
-.meta { color: var(--ink-2); font-size: 14px; }
-.banner { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; }
-.banner.info { background: var(--info-bg); color: var(--info-ink); }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-top: 20px; }
-.lede { color: var(--ink-2); max-width: 78ch; }
-.small { font-size: 13px; }
-.muted { color: var(--muted); }
-.note { color: var(--ink-2); font-size: 14px; margin-top: 14px; max-width: 82ch; }
-code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
-button { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--ga); outline-offset: 2px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 18px; line-height: 1.3; margin: 0 0 4px; }
+p { margin: 0; }
+.sub { color: var(--ink-2); font-size: 15px; }
+.banner { margin-top: 16px; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-size: 15px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin-top: 16px; }
+.answer { font-size: 24px; font-weight: 600; line-height: 1.25; margin-bottom: 6px; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.three .card { padding: 20px; display: flex; flex-direction: column; }
+.three .bars { margin-top: auto; padding-top: 14px; }
 
 .c-adaptive { --c: var(--ga); }
 .c-control { --c: var(--gb); }
+.group { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 18px; }
+.group .change { margin-left: auto; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--c); flex: none; }
+.c-control .dot, .dot.c-control { border-radius: 2px; }
+.bar { display: grid; grid-template-columns: 62px minmax(0, 1fr) 44px; align-items: center; gap: 10px; margin-top: 8px; font-size: 15px; }
+.bar span { white-space: nowrap; }
+.bar .track { height: 16px; border-radius: 0 4px 4px 0; background: var(--track); }
+.bar .fill { height: 100%; border-radius: 0 4px 4px 0; background: var(--c); }
+.bar.before .fill { opacity: .5; }
+.bar .value { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.chance { color: var(--ink-2); font-size: 14px; margin-top: 12px; }
 
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-.tile { background: var(--surface-2); border-radius: 10px; padding: 14px 16px; min-width: 0; }
-.tile-label { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 7px; }
-.tile-value { font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 4px; }
-.tile-value .unit { font-size: 14px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
-.tile-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.table-wrap { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+th { font-weight: 600; color: var(--ink-2); font-size: 14px; vertical-align: bottom; }
+td { white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+tbody tr:last-child td { border-bottom: 0; }
+td .dot { display: inline-block; margin-right: 8px; }
+ul { margin: 8px 0 0; padding-left: 20px; }
+li { margin-top: 4px; }
+summary { cursor: pointer; font-weight: 600; }
+details .sub { margin-top: 10px; }
 
-.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin: 8px 0 4px; }
-.legend .item { display: inline-flex; align-items: center; gap: 7px; }
-svg.key { display: inline-block; flex: none; overflow: visible; }
-.lk { width: 16px; height: 2px; border-radius: 1px; display: inline-block; flex: none; background: var(--c); }
-
-.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
-.tabs button { font-size: 13.5px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 6px 13px; border-radius: 999px; cursor: pointer; }
-.tabs button:hover { background: var(--surface-2); }
-.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-
-figure { margin: 0; min-width: 0; }
-figcaption { font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 8px; }
-.panels.stacked { grid-template-columns: minmax(0, 1fr); }
-.chart { margin-top: 6px; min-width: 0; }
-.chart svg { display: block; overflow: visible; }
-.strips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 28px; margin-top: 8px; }
-.strips > figure figcaption .sub { font-weight: 400; color: var(--muted); }
-.empty { padding: 26px 0; color: var(--muted); font-size: 14px; }
-
-.grid { stroke: var(--grid); stroke-width: 1; }
-.axis { stroke: var(--axis); stroke-width: 1; }
-.tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.lane-label { fill: var(--ink-2); font-size: 12px; font-weight: 600; }
-.row-label { fill: var(--ink); font-size: 12.5px; font-weight: 600; }
-.dlabel { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
-.dlabel .strong { fill: var(--ink); font-weight: 600; }
-.ref { stroke: var(--ink-2); stroke-width: 1; }
-.ref-label { fill: var(--ink-2); font-size: 11px; }
-.line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.pline { opacity: .4; }
-.mk { fill: var(--c); stroke: var(--surface); stroke-width: 2; }
-.mk.hollow { fill: var(--surface); stroke: var(--c); stroke-width: 2; }
-.mean-tick { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
-.ci { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; opacity: .55; }
-.hit { fill: transparent; stroke: none; }
-.hitline { stroke: transparent; stroke-width: 14; fill: none; }
-.cross { stroke: var(--axis); stroke-width: 1; }
-.chart [data-pid], .chart .mean-hit { cursor: default; transition: opacity .12s; }
-body.hl .chart [data-pid]:not(.on) { opacity: .12; }
-body.hl .chart [data-pid].on .pline { opacity: 1; }
-.dumb-link { stroke: var(--c); stroke-width: 2; opacity: .45; }
-
-.fun { display: grid; grid-template-columns: minmax(130px, 190px) minmax(0, 1fr); gap: 4px 16px; margin-top: 12px; align-items: center; }
-.fun-label { font-size: 13.5px; color: var(--ink-2); }
-.fun-bars { display: grid; gap: 2px; padding: 4px 0; }
-.fun-bar { display: flex; align-items: center; gap: 6px; height: 12px; }
-.fun-bar .b { height: 12px; border-radius: 0 4px 4px 0; background: var(--c); min-width: 2px; }
-.fun-bar .v { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-
-.verdict { background: var(--surface-2); border-radius: 10px; padding: 12px 16px; margin-top: 14px; font-size: 14px; }
-.verdict strong { font-variant-numeric: tabular-nums; }
-.verdict p { margin: 0 0 4px; }
-.verdict p:last-child { margin: 0; }
-
-.table-wrap { overflow-x: auto; margin-top: 8px; }
-table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; vertical-align: top; }
-th { font-weight: 600; color: var(--ink-2); font-size: 12.5px; }
-td.num, th.num { text-align: right; }
-td.indent { padding-left: 26px; color: var(--ink-2); }
-tr.sec td { font-weight: 600; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; padding-top: 16px; border-bottom-color: var(--axis); }
-tr.on td { background: var(--surface-2); }
-tr.excluded td { color: var(--muted); }
-.gcell { display: inline-flex; align-items: center; gap: 6px; }
-.tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-weight: 500; }
-details { margin-top: 10px; }
-summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
-
-#tip { position: fixed; z-index: 10; pointer-events: none; display: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 12.5px; box-shadow: 0 6px 20px rgba(0, 0, 0, .14); max-width: 300px; }
-.tip-title { color: var(--ink-2); margin-bottom: 3px; }
-.tip-row { display: flex; align-items: center; gap: 7px; }
-.tip-row strong { font-variant-numeric: tabular-nums; }
-.tip-row .tl { color: var(--ink-2); }
-
-@media (max-width: 860px) {
-  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .strips { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 560px) {
-  main { padding-top: 24px; }
-  h1 { font-size: 23px; }
+@media (max-width: 720px) {
+  .three { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .card { padding: 18px 16px; }
-  .tile-value { font-size: 24px; }
-  .fun { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <p class="eyebrow">MSc thesis study · A/B comparison</p>
-    <h1>Group A (adaptive tutor) vs Group B (standard tutor)</h1>
-    <p class="meta" id="meta"></p>
-    <div class="banner" id="demo-banner" hidden>
-      <strong>Made-up data.</strong> This page was built with <code>--demo</code>: the participants are invented, to show
-      what the report looks like. Nothing here is a result.
-    </div>
-    <div class="banner" id="tests-banner" hidden>
-      <strong>Test runs included</strong> (<code>--include-tests</code>): ST-participants are researcher test sessions, not data.
-    </div>
-    <div class="banner info" id="gate-banner" hidden></div>
-  </header>
-
-  <section class="card">
-    <h2>Who has taken part</h2>
-    <p class="lede">
-      Only participants who finished the whole study (status <em>completed</em>) are compared below. Everyone who
-      started is counted here, so you can see where people stop, and whether one group stops more often.
-    </p>
-    <div class="tiles" id="progress-tiles"></div>
-    <h3>How far people got</h3>
-    <div class="legend" id="funnel-legend"></div>
-    <div class="fun" id="funnel"></div>
-  </section>
-
-  <section class="card">
-    <h2>Learning: pre-test vs post-test</h2>
-    <p class="lede">
-      Every participant took one 8-question quiz before the tutoring and a matched one after it. The main question
-      of the study: does Group A improve more than Group B? Each thin line is one person. The thick line is the
-      group's mean. Hover a person to find them in every chart on the page.
-    </p>
-    <div class="tiles" id="learning-tiles"></div>
-    <div class="legend" id="slope-legend"></div>
-    <div class="chart" id="slope-chart"></div>
-    <div class="strips">
-      <figure><figcaption>Learning gain <span class="sub">· post − pre, in questions</span></figcaption><div class="chart" id="strip-gain"></div></figure>
-      <figure><figcaption>Normalized change <span class="sub">· share of the possible gain (or loss)</span></figcaption><div class="chart" id="strip-normChange"></div></figure>
-    </div>
-    <div class="verdict" id="learning-verdict"></div>
-    <p class="note small">
-      Normalized change (Marx &amp; Cummings, 2007): a gain divided by what could still be gained (post &gt; pre), a loss
-      divided by what could be lost (post &lt; pre). It is undefined for someone at 0/8 or 8/8 on both quizzes, so they
-      are left out of that one chart. Strips show each person as a dot; the black tick is the mean and the bar
-      its 95% confidence interval.
-    </p>
-
-    <h3>By skill</h3>
-    <p class="small muted">Share of the group answering each question right. Both quiz forms ask the same skills in the same order.</p>
-    <div class="legend" id="dumb-legend"></div>
-    <div class="chart" id="dumbbell"></div>
-    <details><summary>Show as a table</summary><div class="table-wrap"><table id="skill-table"></table></div></details>
-  </section>
-
-  <section class="card">
-    <h2>During the tutoring</h2>
-    <p class="lede">
-      The same 12 problems for everyone, in the same order, until the last one or the 20-minute limit. Help counts
-      only real replies (Hint button, tutor chat, accepted check-ins). "Tutor busy" notices are left out.
-    </p>
-    <div class="legend" id="tut-legend"></div>
-    <div class="strips">
-      <figure><figcaption>Problems solved <span class="sub">· of 12</span></figcaption><div class="chart" id="strip-solved"></div></figure>
-      <figure><figcaption>Wrong answers <span class="sub">· whole tutoring</span></figcaption><div class="chart" id="strip-wrong"></div></figure>
-      <figure><figcaption>Time per solved problem <span class="sub">· each person's median, seconds</span></figcaption><div class="chart" id="strip-secondsPerSolved"></div></figure>
-      <figure><figcaption>Help received <span class="sub">· hints + chat replies + check-in help</span></figcaption><div class="chart" id="strip-help"></div></figure>
-    </div>
-
-    <h3>Problem by problem</h3>
-    <div class="tabs" id="problem-tabs" role="group" aria-label="Choose what to show per problem"></div>
-    <p class="small muted" id="problem-caption"></p>
-    <div class="chart" id="problem-chart"></div>
-    <details><summary>Show as a table</summary><div class="table-wrap"><table id="problem-table"></table></div></details>
-
-    <h3>Check-ins (Group A only)</h3>
-    <p class="small muted">Group B never gets check-ins: that is the difference between the groups.</p>
-    <div class="tiles" id="checkin-tiles"></div>
-  </section>
-
-  <section class="card">
-    <h2>Workload and usability</h2>
-    <p class="lede">
-      Answered right after the tutoring, before the post-test. NASA-TLX: 0 = very low workload, 100 = very high
-      (for <em>performance</em>, 0 = perfect, 100 = failure). SUS: 0–100, higher = easier to use; 68 is the usual average.
-    </p>
-    <div class="legend" id="exp-legend"></div>
-    <div class="strips">
-      <figure><figcaption>NASA-TLX workload <span class="sub">· raw TLX, mean of the six scales</span></figcaption><div class="chart" id="strip-tlxRaw"></div></figure>
-      <figure><figcaption>SUS usability <span class="sub">· 0–100</span></figcaption><div class="chart" id="strip-sus"></div></figure>
-    </div>
-    <h3>The six NASA-TLX scales</h3>
-    <div class="chart" id="tlx-scales"></div>
-  </section>
-
-  <section class="card">
-    <h2>All comparisons</h2>
-    <p class="lede" id="stats-lede"></p>
-    <div class="table-wrap"><table id="stats-table"></table></div>
-    <p class="note small">
-      A − B: Group A's mean minus Group B's. Hedges' g: that difference in pooled standard deviations (0.2 small,
-      0.5 medium, 0.8 large), with an approximate 95% CI. p: two-sided Mann–Whitney U test, which suits small groups
-      and quiz scores. Learning is the main outcome. The rest are secondary: with this many comparisons, one or two
-      can come out below .05 by chance alone.
-    </p>
-  </section>
-
-  <section class="card">
-    <h2>Checks</h2>
-    <p class="lede">Things that could make the groups differ for reasons other than the tutor.</p>
-    <div class="table-wrap"><table id="checks-table"></table></div>
-  </section>
-
-  <section class="card">
-    <h2>Participants</h2>
-    <p class="lede">
-      Everyone who started, in the order they joined. Greyed rows are not in the comparisons (not completed). The same
-      rows are in <code>participants.csv</code> next to this file, for SPSS, R or Excel.
-    </p>
-    <div class="table-wrap"><table id="people-table"></table></div>
-  </section>
+  <h1>Adaptive tutor vs standard tutor</h1>
+  <p class="sub">Group A's tutor offers help by itself when someone seems to need it. Group B's tutor helps only when asked.</p>
+  <div id="report"></div>
 </main>
-<div id="tip" role="tooltip"></div>
 <script type="application/json" id="report-data">__REPORT_DATA__</script>
 <script>
 "use strict";
 const D = JSON.parse(document.getElementById("report-data").textContent);
 const GROUPS = D.groups;
-const GI = {
-  adaptive: { letter: "A", name: "Adaptive tutor" },
-  control: { letter: "B", name: "Standard tutor" },
-};
-const NS = "http://www.w3.org/2000/svg";
-const $ = (id) => document.getElementById(id);
-const completed = D.participants.filter((p) => p.status === "completed");
-const byGroup = (rows, g) => rows.filter((r) => r.group === g);
+const NAME = { adaptive: "Group A", control: "Group B" };
+const TUTOR = { adaptive: "adaptive tutor", control: "standard tutor" };
+const report = document.getElementById("report");
+const done = D.participants.filter((p) => p.status === "completed");
+const inGroup = (rows, g) => rows.filter((r) => r.group === g);
 const outcome = Object.fromEntries(D.outcomes.map((o) => [o.key, o]));
 const tested = GROUPS.every((g) => D.completed[g] >= D.minN);
 
-// ---------- small helpers ----------
+// ---------- helpers ----------
 
-function h(tag, attrs = {}, ...kids) {
+function h(tag, cls, ...kids) {
   const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k === "class") n.className = v;
-    else if (k === "text") n.textContent = v;
-    else n.setAttribute(k, v);
-  }
-  for (const k of kids) if (k != null) n.append(k); // strings become text nodes
+  if (cls) n.className = cls;
+  n.append(...kids.filter((k) => k != null)); // strings become text nodes
   return n;
 }
-function sv(tag, attrs = {}, parent) {
-  const n = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v);
-  if (parent) parent.append(n);
-  return n;
-}
-function txt(parent, x, y, text, attrs = {}) {
-  const t = sv("text", { x, y, ...attrs }, parent);
-  t.textContent = text;
-  return t;
-}
-const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : null);
-function median(a) {
-  if (!a.length) return null;
-  const s = [...a].sort((x, y) => x - y);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-function fmt(v, d = 1) {
-  if (v == null || Number.isNaN(v)) return "—";
-  return v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
-}
-const fmtV = (v, d = 1) => (v != null && Number.isInteger(v) ? fmt(v, 0) : fmt(v, d)); // a single person's value
-const signed = (v, d = 1) => (v == null ? "—" : (v > 0 ? "+" : "") + fmt(v, d));
-function fmtP(p) {
-  if (p == null) return "—";
-  if (p < 0.001) return "< .001";
-  return p.toFixed(3).replace(/^0/, "");
-}
-const groupName = (g) => `Group ${GI[g].letter} · ${GI[g].name}`;
-
-/** Round tick values; integer = whole-number steps only (counts, quiz scores). */
-function niceTicks(lo, hi, count = 5, integer = false) {
-  const span = hi - lo || 1;
-  const raw = span / count;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  let step = (integer ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => m * mag).find((s) => span / s <= count) || 10 * mag;
-  if (integer) step = Math.max(1, Math.round(step));
-  const ticks = [];
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(10));
-  return ticks;
-}
-/** [lo, hi] of the values (from 0), widened to whole tick steps. */
-function niceDomain(values) {
-  const lo = Math.min(0, ...values);
-  let hi = Math.max(...values);
-  if (hi <= lo) hi = lo + 1;
-  const t = niceTicks(lo, hi);
-  const step = t.length > 1 ? t[1] - t[0] : 1;
-  return [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
+const num = (v, d = 0) => (v == null ? "–" : v.toFixed(d).replace("-", "−"));
+const people = (n) => `${n} ${n === 1 ? "person" : "people"}`;
+const times = (n) => (n === 1 ? "once" : `${n} times`);
+const perGroup = (count) => GROUPS.map((g) => `${count(g)} in ${NAME[g]}`).join(", ");
+const pText = (p) => (p < 0.001 ? "p < .001" : `p = ${p.toFixed(3).replace(/^0/, "")}`);
+/** A group's average of get(person), or null when nobody has a value. */
+function average(g, get) {
+  const v = inGroup(done, g).map(get).filter((x) => x != null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
 
-// ---------- marks, legend, tooltip, highlight ----------
-
-/** Group A = circle, Group B = square, so the groups differ by shape as well as colour. */
-function marker(parent, group, x, y, { r = 5, hollow = false } = {}) {
-  const cls = hollow ? "mk hollow" : "mk";
-  if (group === "adaptive") return sv("circle", { cx: x, cy: y, r, class: cls }, parent);
-  const a = r * 0.88;
-  return sv("rect", { x: x - a, y: y - a, width: 2 * a, height: 2 * a, rx: 1.5, class: cls }, parent);
-}
-function keyMarker(group, hollow = false) {
-  const s = sv("svg", { width: 12, height: 12, viewBox: "0 0 12 12", class: `key c-${group}`, "aria-hidden": "true" });
-  marker(s, group, 6, 6, { r: 5, hollow });
-  return s;
-}
-function groupLegend(el, { counts = true, extra = [] } = {}) {
-  el.replaceChildren();
-  for (const g of GROUPS) {
-    const label = counts ? `${groupName(g)} (n = ${D.completed[g]})` : groupName(g);
-    el.append(h("span", { class: "item" }, keyMarker(g), label));
-  }
-  for (const node of extra) el.append(node);
+/** One labelled bar on a 0–100 scale. */
+function bar(g, label, value, { unit = "", before = false } = {}) {
+  const fill = h("div", "fill");
+  fill.style.width = `${value ?? 0}%`;
+  return h("div", `bar c-${g}${before ? " before" : ""}`,
+    h("span", "", label), h("div", "track", fill), h("span", "value", value == null ? "–" : num(value) + unit));
 }
 
-const tip = $("tip");
-function showTip(evt, title, rows) {
-  tip.replaceChildren();
-  if (title) tip.append(h("div", { class: "tip-title", text: title }));
-  for (const r of rows) {
-    const row = h("div", { class: "tip-row" });
-    if (r.group) row.append(h("span", { class: `lk c-${r.group}` }));
-    row.append(h("strong", { text: r.value }));
-    if (r.label) row.append(h("span", { class: "tl", text: r.label }));
-    tip.append(row);
-  }
-  tip.style.display = "block";
-  placeTip(evt);
+function table(head, rows) {
+  return h("div", "table-wrap", h("table", "",
+    h("thead", "", h("tr", "", ...head.map((c) => h("th", "", c)))),
+    h("tbody", "", ...rows.map((r) => h("tr", "", ...r.map((c) => h("td", "", c)))))));
 }
-function placeTip(evt) {
-  const pad = 14, w = tip.offsetWidth, ht = tip.offsetHeight;
-  let x = evt.clientX + pad, y = evt.clientY + pad;
-  if (x + w > innerWidth - 8) x = evt.clientX - w - pad;
-  if (y + ht > innerHeight - 8) y = evt.clientY - ht - pad;
-  tip.style.left = `${x}px`;
-  tip.style.top = `${y}px`;
-}
-function hideTip() { tip.style.display = "none"; }
 
-let hlPid = null;
-function highlight(pid) {
-  if (hlPid === pid) return;
-  for (const n of document.querySelectorAll("[data-pid].on")) n.classList.remove("on");
-  hlPid = pid;
-  document.body.classList.toggle("hl", !!pid);
-  if (pid) for (const n of document.querySelectorAll(`[data-pid="${CSS.escape(pid)}"]`)) n.classList.add("on");
-}
-/** Hover (and, with focusable, keyboard focus) shows the tooltip; a participant's marks light up everywhere. */
-function bindTip(node, content, { pid = null, focusable = false } = {}) {
-  const show = (e) => { const [t, rows] = content(); showTip(e, t, rows); if (pid) highlight(pid); };
-  const hide = () => { hideTip(); if (pid) highlight(null); };
-  node.addEventListener("pointerenter", show);
-  node.addEventListener("pointermove", placeTip);
-  node.addEventListener("pointerleave", hide);
-  if (focusable) {
-    node.setAttribute("tabindex", "0");
-    node.addEventListener("focus", () => { const b = node.getBoundingClientRect(); show({ clientX: b.right, clientY: b.top }); });
-    node.addEventListener("blur", hide);
-  }
-}
-function emptyNote(el, text) { el.replaceChildren(h("p", { class: "empty", text })); }
-const NO_DATA = "No completed participants yet.";
+// ---------- the answer, in one sentence ----------
 
-// ---------- header ----------
-
-function renderHeader() {
-  const when = new Date(D.generatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-  $("meta").textContent =
-    `Data as of ${when} · database ${D.database} · ` +
-    `${D.includeTests ? "test runs (ST) included" : "real participants only (test runs left out)"}`;
-  $("demo-banner").hidden = !D.demo;
-  $("tests-banner").hidden = !D.includeTests || D.demo;
-  const gate = $("gate-banner");
+function answer() {
+  const [a, b] = GROUPS.map((g) => D.completed[g]);
+  if (!done.length) return ["No results yet", `Nobody has finished the study. ${people(D.participants.length)} started.`];
   if (!tested) {
-    gate.hidden = false;
-    gate.replaceChildren(
-      h("strong", { text: "Descriptions only, no tests yet. " }),
-      `Completed so far: Group A ${D.completed.adaptive}, Group B ${D.completed.control}. ` +
-        `With so few people a difference can easily be chance, so the statistical tests appear once both groups have ` +
-        `${D.minN} completed participants. The graphs already show every person.`,
-    );
+    return ["Too early to compare",
+      `${people(a)} finished in Group A and ${people(b)} in Group B. Until each group has ${D.minN}, any difference below can easily be chance.`];
   }
-}
-
-// ---------- who has taken part ----------
-
-const STAGE_LABELS = ["Agreed to take part", "Pre-test", "Camera check", "Tutoring", "NASA-TLX", "SUS", "Post-test", "Completed"];
-
-function tile(label, value, sub, { group = null, unit = null } = {}) {
-  return h(
-    "div",
-    { class: "tile" },
-    h("div", { class: "tile-label" }, group ? keyMarker(group) : null, label),
-    h("div", { class: "tile-value" }, value, unit ? h("span", { class: "unit", text: unit }) : null),
-    sub ? h("div", { class: "tile-sub", text: sub }) : null,
-  );
-}
-
-function renderProgress() {
-  const count = (g, status) => D.participants.filter((p) => p.group === g && p.status === status).length;
-  const el = $("progress-tiles");
-  el.replaceChildren(
-    ...GROUPS.map((g) =>
-      tile(`Completed, Group ${GI[g].letter}`, String(D.completed[g]), `of ${D.participants.filter((p) => p.group === g).length} who started`, { group: g }),
-    ),
-    tile("In progress", String(D.participants.filter((p) => p.status === "in-progress").length),
-      GROUPS.map((g) => `${GI[g].letter} ${count(g, "in-progress")}`).join(" · ") + " (a closed tab stays here)"),
-    tile("Ended early", String(D.participants.filter((p) => p.status === "ended-early").length),
-      GROUPS.map((g) => `${GI[g].letter} ${count(g, "ended-early")}`).join(" · ")),
-  );
-
-  groupLegend($("funnel-legend"), { counts: false });
-  const fun = $("funnel");
-  fun.replaceChildren();
-  if (!D.participants.length) return emptyNote(fun, "No study participants yet.");
-  const total = Math.max(...GROUPS.map((g) => D.participants.filter((p) => p.group === g).length), 1);
-  STAGE_LABELS.forEach((label, i) => {
-    fun.append(h("div", { class: "fun-label", text: label }));
-    const bars = h("div", { class: "fun-bars" });
-    for (const g of GROUPS) {
-      const n = D.participants.filter((p) => p.group === g && p.reached >= i).length;
-      const all = D.participants.filter((p) => p.group === g).length;
-      const bar = h("div", { class: `fun-bar c-${g}` }, h("div", { class: "b", style: `width:${(n / total) * 88}%` }), h("span", { class: "v", text: String(n) }));
-      bindTip(bar, () => [label, [{ group: g, value: `${n} of ${all}`, label: groupName(g) }]]);
-      bars.append(bar);
-    }
-    fun.append(bars);
-  });
-}
-
-// ---------- learning ----------
-
-function renderLearningTiles() {
-  const el = $("learning-tiles");
-  const gain = outcome.gain;
-  const pre = outcome.pre, post = outcome.post;
-  const kids = GROUPS.map((g) =>
-    tile(`Mean gain, Group ${GI[g].letter}`, signed(gain[g].mean, 1), gain[g].n
-      ? `n ${gain[g].n} · pre ${fmt(pre[g].mean, 1)} → post ${fmt(post[g].mean, 1)} of ${D.testItems}`
-      : "nobody completed yet", { group: g, unit: gain[g].n ? "questions" : null }),
-  );
-  kids.push(tile("Difference, A − B", signed(gain.diff, 1), gain.diff == null ? "needs both groups" : "in mean gain", { unit: gain.diff == null ? null : "questions" }));
-  const a = D.ancova;
-  kids.push(
-    a
-      ? tile("Post-test, A − B, same pre-test", signed(a.groupEffect, 1), `95% CI ${fmt(a.ciLow, 1)} to ${fmt(a.ciHigh, 1)} · p ${fmtP(a.p)} (ANCOVA)`, { unit: "questions" })
-      : tile("Post-test, A − B, same pre-test", "—", `ANCOVA from ${D.minN} completed per group`),
-  );
-  el.replaceChildren(...kids);
-}
-
-function renderSlope() {
-  groupLegend($("slope-legend"), {
-    extra: [h("span", { class: "item muted", text: "thin line = one person · thick line = group mean" })],
-  });
-  const el = $("slope-chart");
-  el.replaceChildren();
-  const W = el.clientWidth || 900;
-  const stacked = W < 620;
-  const pw = stacked ? W : (W - 24) / 2;
-  const H = 280, m = { l: 34, r: 78, t: 14, b: 30 };
-  const wrap = h("div", { class: stacked ? "panels stacked" : "panels" });
-  for (const g of GROUPS) {
-    const mine = byGroup(completed, g);
-    const fig = h("figure", {}, h("figcaption", { text: `${groupName(g)} · n = ${mine.length}` }));
-    wrap.append(fig);
-    if (!mine.length) { fig.append(h("p", { class: "empty", text: NO_DATA })); continue; }
-    const svg = sv("svg", { width: pw, height: H, viewBox: `0 0 ${pw} ${H}`, class: `c-${g}`, role: "img",
-      "aria-label": `${groupName(g)}: pre-test and post-test score of each person` });
-    const plotW = pw - m.l - m.r;
-    const x0 = m.l + plotW * 0.18, x1 = m.l + plotW * 0.82;
-    const y = (v) => m.t + (H - m.t - m.b) * (1 - v / D.testItems);
-    for (let v = 0; v <= D.testItems; v += 2) {
-      sv("line", { x1: m.l, x2: pw - m.r + 10, y1: y(v), y2: y(v), class: v === 0 ? "axis" : "grid" }, svg);
-      txt(svg, m.l - 8, y(v) + 4, String(v), { class: "tick", "text-anchor": "end" });
-    }
-    txt(svg, x0, H - 8, "Pre-test", { class: "tick", "text-anchor": "middle" });
-    txt(svg, x1, H - 8, "Post-test", { class: "tick", "text-anchor": "middle" });
-    mine.forEach((r, i) => {
-      const dx = ((i % 5) - 2) * 3; // people with the same scores stay apart
-      const gg = sv("g", { "data-pid": r.id }, svg);
-      sv("line", { x1: x0 + dx, y1: y(r.pre), x2: x1 + dx, y2: y(r.post), class: "line pline" }, gg);
-      marker(gg, g, x0 + dx, y(r.pre), { r: 4 });
-      marker(gg, g, x1 + dx, y(r.post), { r: 4 });
-      sv("line", { x1: x0 + dx, y1: y(r.pre), x2: x1 + dx, y2: y(r.post), class: "hitline" }, gg);
-      bindTip(gg, () => [r.id, [{ group: g, value: `${r.pre} → ${r.post}`, label: `of ${D.testItems} · gain ${signed(r.gain, 0)}` }]], { pid: r.id });
-    });
-    const mp = mean(mine.map((r) => r.pre)), mq = mean(mine.map((r) => r.post));
-    const gm = sv("g", { class: "mean-hit" }, svg);
-    sv("line", { x1: x0, y1: y(mp), x2: x1, y2: y(mq), class: "line", "stroke-width": 3 }, gm);
-    marker(gm, g, x0, y(mp), { r: 6.5 });
-    marker(gm, g, x1, y(mq), { r: 6.5 });
-    sv("line", { x1: x0, y1: y(mp), x2: x1, y2: y(mq), class: "hitline" }, gm);
-    bindTip(gm, () => [`${groupName(g)} · mean of ${mine.length}`, [
-      { group: g, value: `${fmt(mp, 2)} → ${fmt(mq, 2)}`, label: `of ${D.testItems}` },
-      { value: signed(mq - mp, 2), label: "mean gain" },
-    ]], { focusable: true });
-    const lt = txt(svg, x1 + 14, y(mq) + 4, "", { class: "dlabel" });
-    sv("tspan", { class: "strong" }, lt).textContent = fmt(mq, 1);
-    sv("tspan", {}, lt).textContent = " mean";
-    txt(svg, x0 - 14, y(mp) + 4, fmt(mp, 1), { class: "dlabel", "text-anchor": "end" });
-    fig.append(h("div", { class: "chart" }, svg));
-  }
-  el.append(wrap);
-}
-
-/**
- * Dot strips: one lane per group, one dot per person (stacked where they
- * coincide), the mean as a black tick with its 95% CI.
- * rows: [{ label?, values: {group: [{id, v}]}, stats: {group: describe()} }]
- */
-function stripChart(el, rows, { domain, digits = 1, ref = null, unit = "", integer = false }) {
-  el.replaceChildren();
-  if (!rows.some((r) => GROUPS.some((g) => r.values[g].length))) return emptyNote(el, NO_DATA);
-  const W = el.clientWidth || 480;
-  const L = 42, R = 92, STEP = 9;
-  const plotW = Math.max(120, W - L - R);
-  const [lo, hi] = domain;
-  const x = (v) => L + ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * plotW;
-  const layout = [];
-  let y = ref ? 18 : 4;
-  for (const row of rows) {
-    if (row.label) { layout.push({ head: row.label, y: y + 12 }); y += 20; }
-    for (const g of GROUPS) {
-      const pts = row.values[g].map((d) => ({ ...d, cx: x(d.v) })).sort((a, b) => a.cx - b.cx);
-      const placed = [];
-      for (const p of pts) {
-        for (let i = 0; ; i++) {
-          const k = i === 0 ? 0 : i % 2 ? (i + 1) / 2 : -i / 2;
-          if (placed.every((q) => Math.hypot(q.cx - p.cx, (q.k - k) * STEP) >= STEP)) { p.k = k; break; }
-        }
-        placed.push(p);
-      }
-      const depth = Math.max(0, ...placed.map((p) => Math.abs(p.k)));
-      const laneH = Math.max(26, (2 * depth + 1) * STEP + 10);
-      layout.push({ g, row, pts: placed, cy: y + laneH / 2, laneH });
-      y += laneH + 2;
-    }
-    y += 4;
-  }
-  const H = y + 22;
-  const svg = sv("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img" });
-  const ticks = niceTicks(lo, hi, Math.max(3, Math.min(6, Math.floor(plotW / 70))), integer);
-  for (const t of ticks) {
-    sv("line", { x1: x(t), x2: x(t), y1: ref ? 14 : 0, y2: H - 22, class: t === 0 ? "axis" : "grid" }, svg);
-    txt(svg, x(t), H - 6, fmt(t, Number.isInteger(t) ? 0 : 1), { class: "tick", "text-anchor": "middle" });
-  }
-  if (ref) {
-    sv("line", { x1: x(ref.v), x2: x(ref.v), y1: 12, y2: H - 22, class: "ref" }, svg);
-    txt(svg, x(ref.v), 9, ref.label, { class: "ref-label", "text-anchor": "middle" });
-  }
-  for (const lane of layout) {
-    if (lane.head) { txt(svg, L, lane.y, lane.head, { class: "row-label" }); continue; }
-    const { g, row, pts, cy } = lane;
-    const lg = sv("g", { class: `c-${g}` }, svg);
-    marker(lg, g, 7, cy, { r: 4.5 });
-    txt(lg, 16, cy + 4, GI[g].letter, { class: "lane-label" });
-    for (const p of pts) {
-      const pg = sv("g", { "data-pid": p.id }, lg);
-      marker(pg, g, p.cx, cy + p.k * STEP, { r: 4 });
-      sv("circle", { cx: p.cx, cy: cy + p.k * STEP, r: 11, class: "hit" }, pg);
-      bindTip(pg, () => [p.id, [{ group: g, value: `${fmtV(p.v, digits)}${unit ? " " + unit : ""}`, label: row.label || "" }]], { pid: p.id });
-    }
-    const s = row.stats[g];
-    if (s && s.n) {
-      const mg = sv("g", { class: "mean-hit" }, lg);
-      if (s.ciLow != null) sv("line", { x1: x(s.ciLow), x2: x(s.ciHigh), y1: cy, y2: cy, class: "ci" }, mg);
-      sv("line", { x1: x(s.mean), x2: x(s.mean), y1: cy - 9, y2: cy + 9, class: "mean-tick" }, mg);
-      sv("rect", { x: x(s.mean) - 8, y: cy - 12, width: 16, height: 24, class: "hit" }, mg);
-      bindTip(mg, () => [`${groupName(g)}${row.label ? " · " + row.label : ""}`, [
-        { group: g, value: fmt(s.mean, digits), label: "mean" },
-        { value: s.ciLow != null ? `${fmt(s.ciLow, digits)} to ${fmt(s.ciHigh, digits)}` : "—", label: "95% CI" },
-        { value: fmt(s.median, digits), label: "median" },
-        { value: String(s.n), label: "people" },
-      ]], { focusable: true });
-      const lt = txt(svg, W - R + 12, cy + 4, "", { class: "dlabel" });
-      sv("tspan", { class: "strong" }, lt).textContent = fmt(s.mean, digits);
-      sv("tspan", {}, lt).textContent = `  n ${s.n}`;
-    }
-  }
-  el.append(svg);
-}
-
-const DIGITS = { gain: 1, normChange: 2, post: 1, pre: 1, solved: 1, wrong: 1, secondsPerSolved: 0, tutoringMinutes: 1, help: 1, tlxRaw: 1, sus: 1 };
-const INTEGER = new Set(["gain", "post", "pre", "solved", "wrong", "help"]); // whole-number outcomes: whole-number ticks
-const UNITS = { gain: "questions", post: `of ${D.testItems}`, pre: `of ${D.testItems}`, solved: `of ${D.studyProblems}`, wrong: "wrong", secondsPerSolved: "s", tutoringMinutes: "min", help: "replies", tlxRaw: "", sus: "" };
-
-function outcomeStrip(key, opts = {}) {
-  const o = outcome[key];
-  const all = GROUPS.flatMap((g) => o.values[g].map((d) => d.v));
-  const domain = o.domain || (all.length ? niceDomain(all) : [0, 1]);
-  if (key === "gain" && all.length) { // symmetric around 0, so "no change" sits in the middle
-    const m = Math.max(1, ...all.map(Math.abs));
-    domain[0] = -m; domain[1] = m;
-  }
-  stripChart($(`strip-${key}`), [{ values: o.values, stats: Object.fromEntries(GROUPS.map((g) => [g, o[g]])) }], {
-    domain, digits: DIGITS[key], unit: UNITS[key] || "", integer: INTEGER.has(key), ...opts,
-  });
-}
-
-function renderLearningVerdict() {
-  const el = $("learning-verdict");
-  el.replaceChildren();
-  const w = D.withinGroup;
-  for (const g of GROUPS) {
-    const e = w[g];
-    if (!e.n) { el.append(h("p", {}, h("strong", { text: `Group ${GI[g].letter}: ` }), "nobody completed yet.")); continue; }
-    el.append(h("p", {},
-      h("strong", { text: `Group ${GI[g].letter}: ` }),
-      `${e.improved} of ${e.n} improved, ${e.same} stayed the same, ${e.worse} did worse` +
-        (e.p != null ? ` · pre vs post, Wilcoxon signed-rank p = ${fmtP(e.p)}` : "")));
-  }
-  const a = D.ancova;
-  if (a) {
-    el.append(h("p", {},
-      h("strong", { text: "Between the groups: " }),
-      `at the same pre-test score, Group A scored ${fmt(Math.abs(a.groupEffect), 2)} questions ${a.groupEffect >= 0 ? "more" : "fewer"} on the post-test than Group B ` +
-        `(95% CI ${fmt(a.ciLow, 2)} to ${fmt(a.ciHigh, 2)}, p = ${fmtP(a.p)}; ANCOVA post ~ pre + group, n = ${a.n}). ` +
-        `Adjusted post-test means: A ${fmt(a.adjusted.adaptive, 2)}, B ${fmt(a.adjusted.control, 2)}.`));
-  } else {
-    el.append(h("p", { class: "muted", text:
-      `Between the groups: the main test (ANCOVA: post-test adjusted for the pre-test) appears once both groups have ${D.minN} completed participants.` }));
-  }
-}
-
-function renderSkills() {
-  const legend = $("dumb-legend");
-  legend.replaceChildren(
-    ...GROUPS.map((g) => h("span", { class: "item" }, keyMarker(g, true), keyMarker(g), groupName(g))),
-    h("span", { class: "item muted", text: "hollow = pre-test · filled = post-test" }),
-  );
-  const el = $("dumbbell");
-  el.replaceChildren();
-  const table = $("skill-table");
-  table.replaceChildren();
-  if (!completed.length || !D.skills.length) return emptyNote(el, NO_DATA);
-  const share = (rows, test, skill) => {
-    const vals = rows.map((r) => r.skills[test][skill]).filter((v) => v !== undefined);
-    const right = vals.filter((v) => v === 1).length;
-    return { right, dk: vals.filter((v) => v === "dk").length, n: vals.length, pct: vals.length ? (100 * right) / vals.length : null };
-  };
-  const W = el.clientWidth || 900;
-  const stacked = W < 620;
-  const pw = stacked ? W : (W - 24) / 2;
-  const ROW = 26, m = { l: 92, r: 18, t: 6, b: 26 };
-  const H = m.t + D.skills.length * ROW + m.b;
-  const wrap = h("div", { class: stacked ? "panels stacked" : "panels" });
-  for (const g of GROUPS) {
-    const mine = byGroup(completed, g);
-    const fig = h("figure", {}, h("figcaption", { text: `${groupName(g)} · n = ${mine.length}` }));
-    wrap.append(fig);
-    if (!mine.length) { fig.append(h("p", { class: "empty", text: NO_DATA })); continue; }
-    const svg = sv("svg", { width: pw, height: H, viewBox: `0 0 ${pw} ${H}`, class: `c-${g}`, role: "img",
-      "aria-label": `${groupName(g)}: share right per skill, pre-test and post-test` });
-    const x = (v) => m.l + (v / 100) * (pw - m.l - m.r);
-    for (const t of [0, 25, 50, 75, 100]) {
-      sv("line", { x1: x(t), x2: x(t), y1: m.t, y2: H - m.b, class: t === 0 ? "axis" : "grid" }, svg);
-      txt(svg, x(t), H - 8, `${t}%`, { class: "tick", "text-anchor": "middle" });
-    }
-    D.skills.forEach((skill, i) => {
-      const cy = m.t + i * ROW + ROW / 2;
-      txt(svg, m.l - 10, cy + 4, skill, { class: "tick", "text-anchor": "end", style: "fill: var(--ink-2); font-size: 12px" });
-      const pre = share(mine, "pre", skill), post = share(mine, "post", skill);
-      if (pre.pct == null || post.pct == null) return;
-      const sg = sv("g", { class: "mean-hit" }, svg);
-      sv("line", { x1: x(pre.pct), x2: x(post.pct), y1: cy, y2: cy, class: "dumb-link" }, sg);
-      marker(sg, g, x(pre.pct), cy, { r: 5, hollow: true });
-      marker(sg, g, x(post.pct), cy, { r: 5 });
-      sv("rect", { x: Math.min(x(pre.pct), x(post.pct)) - 10, y: cy - 11, width: Math.abs(x(post.pct) - x(pre.pct)) + 20, height: 22, class: "hit" }, sg);
-      bindTip(sg, () => [`${skill} · ${groupName(g)}`, [
-        { value: `${pre.right}/${pre.n} (${fmt(pre.pct, 0)}%)`, label: `pre-test${pre.dk ? ` · ${pre.dk} "I don't know"` : ""}` },
-        { group: g, value: `${post.right}/${post.n} (${fmt(post.pct, 0)}%)`, label: `post-test${post.dk ? ` · ${post.dk} "I don't know"` : ""}` },
-      ]], { focusable: true });
-    });
-    fig.append(h("div", { class: "chart" }, svg));
-  }
-  el.append(wrap);
-
-  table.append(h("thead", {}, h("tr", {}, h("th", { text: "Skill" }),
-    ...GROUPS.flatMap((g) => [h("th", { class: "num", text: `${GI[g].letter} pre` }), h("th", { class: "num", text: `${GI[g].letter} post` })]))));
-  const tb = h("tbody");
-  for (const skill of D.skills) {
-    tb.append(h("tr", {}, h("td", { text: skill }), ...GROUPS.flatMap((g) => ["pre", "post"].map((t) => {
-      const s = share(byGroup(completed, g), t, skill);
-      return h("td", { class: "num", text: s.n ? `${s.right}/${s.n}` : "—" });
-    }))));
-  }
-  table.append(tb);
-}
-
-// ---------- tutoring ----------
-
-const PROBLEM_METRICS = [
-  { key: "solved", label: "% solved", caption: "Share of each group's completed participants who solved the problem (not reaching it counts as not solved).", unit: "%", digits: 0 },
-  { key: "seconds", label: "Time on problem", caption: "Median seconds from the problem appearing to solved, skipped or time-up, among those who reached it.", unit: "s", digits: 0 },
-  { key: "wrong", label: "Wrong answers", caption: "Mean wrong answers on the problem, among those who reached it.", unit: "", digits: 1 },
-  { key: "help", label: "Help received", caption: "Mean help replies on the problem (hint, chat, check-in help), among those who reached it.", unit: "", digits: 1 },
-];
-let problemMetric = "solved";
-
-function problemValues(metric) {
-  const out = {};
-  for (const g of GROUPS) {
-    const mine = byGroup(completed, g);
-    out[g] = D.problems.map((pm) => {
-      const rows = mine.map((r) => r.problems.find((p) => p.no === pm.no)).filter(Boolean);
-      let value = null;
-      if (metric === "solved") value = mine.length ? (100 * rows.filter((p) => p.outcome === "solved").length) / mine.length : null;
-      if (metric === "seconds") value = median(rows.map((p) => p.seconds).filter((v) => v != null));
-      if (metric === "wrong") value = rows.length ? mean(rows.map((p) => p.wrong)) : null;
-      if (metric === "help") value = rows.length ? mean(rows.map((p) => p.hints + p.chats + p.nudges)) : null;
-      return { no: pm.no, value, reached: rows.length, of: mine.length };
-    });
-  }
-  return out;
-}
-
-function renderProblemTabs() {
-  const tabs = $("problem-tabs");
-  tabs.replaceChildren(...PROBLEM_METRICS.map((pm) => {
-    const b = h("button", { type: "button", "aria-pressed": String(pm.key === problemMetric), text: pm.label });
-    b.addEventListener("click", () => { problemMetric = pm.key; renderProblemTabs(); renderProblemChart(); });
-    return b;
-  }));
-}
-
-function renderProblemChart() {
-  const pm = PROBLEM_METRICS.find((p) => p.key === problemMetric);
-  $("problem-caption").textContent = pm.caption;
-  const el = $("problem-chart");
-  el.replaceChildren();
-  const table = $("problem-table");
-  table.replaceChildren();
-  if (!completed.length || !D.problems.length) return emptyNote(el, NO_DATA);
-  const series = problemValues(pm.key);
-  const W = el.clientWidth || 900, H = 250, m = { l: 40, r: 30, t: 12, b: 50 };
-  const n = D.problems.length;
-  const band = (W - m.l - m.r) / n;
-  const x = (i) => m.l + band * (i + 0.5);
-  const vals = GROUPS.flatMap((g) => series[g].map((p) => p.value)).filter((v) => v != null);
-  const yMax = pm.key === "solved" ? 100 : niceDomain(vals.length ? vals : [1])[1];
-  const y = (v) => m.t + (H - m.t - m.b) * (1 - v / yMax);
-  const svg = sv("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${pm.label} per tutoring problem, by group` });
-  for (const t of niceTicks(0, yMax, 4)) {
-    sv("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: t === 0 ? "axis" : "grid" }, svg);
-    txt(svg, m.l - 8, y(t) + 4, fmt(t, Number.isInteger(t) ? 0 : 1) + (pm.unit === "%" ? "%" : ""), { class: "tick", "text-anchor": "end" });
-  }
-  D.problems.forEach((p, i) => txt(svg, x(i), H - m.b + 16, String(p.no), { class: "tick", "text-anchor": "middle" }));
-  // Difficulty bands under the problem numbers.
-  let start = 0;
-  D.problems.forEach((p, i) => {
-    const next = D.problems[i + 1];
-    if (next && next.difficulty === p.difficulty) return;
-    const x0 = m.l + band * start + 4, x1 = m.l + band * (i + 1) - 4;
-    sv("line", { x1: x0, x2: x1, y1: H - m.b + 26, y2: H - m.b + 26, class: "axis" }, svg);
-    txt(svg, (x0 + x1) / 2, H - m.b + 40, p.difficulty || "", { class: "tick", "text-anchor": "middle" });
-    start = i + 1;
-  });
-  for (const g of GROUPS) {
-    const gg = sv("g", { class: `c-${g}` }, svg);
-    let d = "";
-    series[g].forEach((p, i) => {
-      if (p.value == null) return;
-      const prev = series[g][i - 1];
-      d += `${prev && prev.value != null ? "L" : "M"}${x(i)},${y(p.value)}`;
-    });
-    if (d) sv("path", { d, class: "line" }, gg);
-    series[g].forEach((p, i) => { if (p.value != null) marker(gg, g, x(i), y(p.value), { r: 4.5 }); });
-  }
-  // End labels, only where the two lines end far enough apart (else the legend carries it).
-  const ends = GROUPS.map((g) => { const s = series[g][n - 1]; return s && s.value != null ? y(s.value) : null; });
-  if (ends.every((v) => v != null) && Math.abs(ends[0] - ends[1]) >= 14) {
-    GROUPS.forEach((g, k) => txt(svg, x(n - 1) + 10, ends[k] + 4, GI[g].letter, { class: "lane-label" }));
-  }
-  const cross = sv("line", { y1: m.t, y2: H - m.b, class: "cross", visibility: "hidden" }, svg);
-  const overlay = sv("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, class: "hit" }, svg);
-  overlay.addEventListener("pointermove", (e) => {
-    const b = svg.getBoundingClientRect();
-    const i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - b.left - m.l) / band)));
-    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
-    const p = D.problems[i];
-    showTip(e, `Problem ${p.no} · ${p.id} · ${p.difficulty}`, GROUPS.map((g) => {
-      const s = series[g][i];
-      return { group: g, value: s.value == null ? "—" : fmt(s.value, pm.digits) + (pm.unit ? (pm.unit === "%" ? "%" : " " + pm.unit) : ""),
-        label: `Group ${GI[g].letter} · reached ${s.reached}/${s.of}` };
-    }));
-  });
-  overlay.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
-  el.append(svg);
-
-  table.append(h("thead", {}, h("tr", {}, h("th", { text: "Problem" }), h("th", { text: "Difficulty" }),
-    ...GROUPS.flatMap((g) => [h("th", { class: "num", text: `${GI[g].letter} ${pm.label.toLowerCase()}` }), h("th", { class: "num", text: `${GI[g].letter} reached` })]))));
-  const tb = h("tbody");
-  D.problems.forEach((p, i) => tb.append(h("tr", {}, h("td", { text: `${p.no} · ${p.id}` }), h("td", { text: p.difficulty || "" }),
-    ...GROUPS.flatMap((g) => { const s = series[g][i]; return [h("td", { class: "num", text: s.value == null ? "—" : fmt(s.value, pm.digits) }), h("td", { class: "num", text: `${s.reached}/${s.of}` })]; }))));
-  table.append(tb);
-}
-
-function renderCheckins() {
-  const el = $("checkin-tiles");
-  const mine = byGroup(completed, "adaptive");
-  if (!mine.length) return emptyNote(el, "No completed Group A participants yet.");
-  const sum = (k) => mine.reduce((s, r) => s + r[k], 0);
-  const offered = sum("offered");
-  const pct = (k) => (offered ? `${fmt((100 * sum(k)) / offered, 0)}%` : "—");
-  const kinds = {};
-  for (const r of mine) for (const [k, v] of Object.entries(r.helpAccepted)) kinds[k] = (kinds[k] || 0) + v;
-  const kindText = Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(" · ") || "none yet";
-  el.replaceChildren(
-    tile("Check-ins offered", String(offered), `${fmt(offered / mine.length, 1)} per person · ${mine.length} people`, { group: "adaptive" }),
-    tile("Accepted", pct("accepted"), `${sum("accepted")} · help chosen: ${kindText}`),
-    tile("Dismissed", pct("dismissed"), `${sum("dismissed")} times "no thanks"`),
-    tile("Faded away", pct("expired"), `${sum("expired")} not answered in time`),
-  );
-}
-
-// ---------- workload & usability ----------
-
-function renderTlxScales() {
-  const LABELS = { mental: "Mental demand", physical: "Physical demand", temporal: "Time pressure", performance: "Performance (0 = perfect)", effort: "Effort", frustration: "Frustration" };
-  stripChart($("tlx-scales"), D.tlxScales.map((s) => ({
-    label: LABELS[s.key] || s.key, values: s.values, stats: Object.fromEntries(GROUPS.map((g) => [g, s[g]])),
-  })), { domain: [0, 100], digits: 1 });
-}
-
-// ---------- tables ----------
-
-function renderStats() {
-  $("stats-lede").textContent = tested
-    ? `Every outcome side by side. Both groups have at least ${D.minN} completed participants, so the tests are shown.`
-    : `Every outcome side by side. The test columns fill in once both groups have ${D.minN} completed participants ` +
-      `(now A ${D.completed.adaptive}, B ${D.completed.control}).`;
-  const table = $("stats-table");
-  table.replaceChildren(h("thead", {}, h("tr", {},
-    h("th", { text: "Outcome" }), h("th", { text: "Better" }),
-    ...GROUPS.map((g) => h("th", { class: "num", text: `Group ${GI[g].letter}: mean ± SD (n)` })),
-    h("th", { class: "num", text: "A − B" }), h("th", { class: "num", text: "Hedges' g [95% CI]" }), h("th", { class: "num", text: "p" }))));
-  const tb = h("tbody");
-  const SECTIONS = { learning: "Learning", tutoring: "During the tutoring", experience: "Workload and usability" };
-  const cell = (s, d) => (s && s.n ? `${fmt(s.mean, d)} ± ${s.sd == null ? "—" : fmt(s.sd, d)} (${s.n})` : "—");
-  const row = (label, o, d, better, indent = false) => h("tr", {},
-    h("td", { class: indent ? "indent" : null, text: label }),
-    h("td", { class: "muted", text: better === "higher" ? "higher" : better === "lower" ? "lower" : "" }),
-    ...GROUPS.map((g) => h("td", { class: "num", text: cell(o[g], d) })),
-    h("td", { class: "num", text: signed(o.diff, d) }),
-    h("td", { class: "num", text: o.g != null ? `${fmt(o.g, 2)} [${fmt(o.gLow, 2)}, ${fmt(o.gHigh, 2)}]` : "—" }),
-    h("td", { class: "num", text: o.tested ? fmtP(o.p) : "—" }));
-  let section = null;
-  for (const o of D.outcomes) {
-    if (o.section !== section) {
-      section = o.section;
-      tb.append(h("tr", { class: "sec" }, h("td", { colspan: "7", text: SECTIONS[section] })));
-    }
-    tb.append(row(o.label, o, DIGITS[o.key] ?? 1, o.better));
-    if (o.key === "tlxRaw") for (const s of D.tlxScales) tb.append(row(s.key, s, 1, "lower", true));
-  }
-  table.append(tb);
-}
-
-function renderChecks() {
-  const table = $("checks-table");
-  const forms = D.formCheck;
-  const by = (g, f) => byGroup(completed, g).filter(f).length;
-  const busy = (g) => byGroup(completed, g).reduce((s, r) => s + r.busy, 0);
-  const rows = [
-    ["Test order AB / BA", (g) => `${by(g, (r) => r.testOrder === "AB")} / ${by(g, (r) => r.testOrder === "BA")}`, "Should be about even within each group (balanced by the allocation blocks)."],
-    ["Camera check skipped", (g) => String(by(g, (r) => r.camera === "skipped")), "Without the face, Group A's check-ins rely on the mouse only."],
-    ["Tutoring ended: all done / time up", (g) => `${by(g, (r) => r.tutoringEnd === "all-done")} / ${by(g, (r) => r.tutoringEnd === "time-up")}`, ""],
-    ['"Tutor busy" replies (no help given)', (g) => String(busy(g)), "Gemini failed to answer in time. Many of these make the tutor worse for that group."],
-    ['"I don\'t know" answers, pre / post', (g) => `${byGroup(completed, g).reduce((s, r) => s + r.preDontKnow, 0)} / ${byGroup(completed, g).reduce((s, r) => s + r.postDontKnow, 0)}`, ""],
+  // ANCOVA compares the final quiz at the same starting score; without it, compare the gains.
+  const gap = D.ancova ? D.ancova.groupEffect : outcome.gain.diff;
+  const p = D.ancova ? D.ancova.p : outcome.gain.p;
+  const clear = p < 0.05;
+  const size = `${num(Math.abs(gap), 1)} ${gap >= 0 ? "more" : "fewer"} questions`;
+  const text = D.ancova
+    ? `With the same starting score, Group A got ${size} right on the final quiz than Group B.`
+    : `From the first to the final quiz, Group A improved by ${size} than Group B.`;
+  return [
+    clear ? `Group ${gap > 0 ? "A" : "B"} learned more` : "No clear difference in learning",
+    `${text} ${clear ? "This is unlikely to be chance" : "A gap like this can easily be chance"} (${pText(p)}).`,
   ];
-  table.replaceChildren(h("thead", {}, h("tr", {}, h("th", { text: "Check" }), ...GROUPS.map((g) => h("th", { class: "num", text: `Group ${GI[g].letter}` })), h("th", { text: "Why it matters" }))));
-  const tb = h("tbody");
-  for (const [label, f, why] of rows) {
-    tb.append(h("tr", {}, h("td", { text: label }), ...GROUPS.map((g) => h("td", { class: "num", text: completed.length ? f(g) : "—" })), h("td", { class: "muted", style: "white-space: normal", text: why })));
+}
+
+// ---------- the comparisons ----------
+
+function learningCard() {
+  const card = h("section", "card", h("h2", "", "Quiz score before and after the tutoring"),
+    h("p", "sub", "Average share of questions answered right."));
+  for (const g of GROUPS) {
+    const before = average(g, (r) => (100 * r.pre) / r.quizTotal);
+    const after = average(g, (r) => (100 * r.post) / r.quizTotal);
+    const change = before == null ? null : Math.round(after - before);
+    card.append(
+      h("div", `group c-${g}`, h("span", "dot"), `${NAME[g]}, ${TUTOR[g]}`,
+        h("span", "change", change == null ? "nobody finished yet" : `${change > 0 ? "+" : ""}${num(change)} points`)),
+      bar(g, "Before", before, { unit: "%", before: true }),
+      bar(g, "After", after, { unit: "%" }));
   }
-  const formText = (f) => (forms[f] && forms[f].n ? `${fmt(forms[f].mean, 2)} of ${D.testItems} (${forms[f].n} quizzes)` : "—");
-  tb.append(h("tr", {}, h("td", { text: "Quiz form difficulty, mean score" }),
-    h("td", { class: "num", colspan: "2", text: `form A ${formText("A")} · form B ${formText("B")}` }),
-    h("td", { class: "muted", style: "white-space: normal", text: "Both groups and both tests pooled. Forms are meant to be equally hard; the AB/BA balance protects the comparison if they are not." })));
-  table.append(tb);
+  return card;
 }
 
-function renderPeople() {
-  const table = $("people-table");
-  const cols = ["Code", "Group", "Order", "Status", "Stage", "Pre", "Post", "Gain", "Solved", "Wrong", "Help", "Check-ins", "TLX", "SUS", "Camera", "Tutoring end", "Busy"];
-  table.replaceChildren(h("thead", {}, h("tr", {}, ...cols.map((c, i) => h("th", { class: i >= 5 && i <= 13 || i === 16 ? "num" : null, text: c })))));
-  const tb = h("tbody");
-  if (!D.participants.length) tb.append(h("tr", {}, h("td", { colspan: String(cols.length), class: "muted", text: "No study participants yet." })));
-  for (const p of D.participants) {
-    const done = p.status === "completed";
-    const tr = h("tr", { "data-pid": p.id, class: done ? null : "excluded" },
-      h("td", {}, p.id, p.isTest ? h("span", { class: "tag", style: "margin-left:6px", text: "test" }) : null),
-      h("td", {}, h("span", { class: "gcell" }, keyMarker(p.group), GI[p.group].letter)),
-      h("td", { text: p.testOrder || "" }),
-      h("td", { text: p.status }),
-      h("td", { text: done ? "—" : p.stage }),
-      ...[p.pre, p.post].map((v) => h("td", { class: "num", text: v == null ? "—" : String(v) })),
-      h("td", { class: "num", text: signed(p.gain, 0) }),
-      ...[p.shown ? p.solved : null, p.shown ? p.wrong : null, p.shown ? p.help : null].map((v) => h("td", { class: "num", text: v == null ? "—" : String(v) })),
-      h("td", { class: "num", text: p.group === "adaptive" && p.shown ? `${p.accepted}/${p.offered}` : "—" }),
-      h("td", { class: "num", text: p.tlxRaw == null ? "—" : fmt(p.tlxRaw, 1) }),
-      h("td", { class: "num", text: p.sus == null ? "—" : fmt(p.sus, 1) }),
-      h("td", { text: p.camera || "—" }),
-      h("td", { text: p.tutoringEnd || "—" }),
-      h("td", { class: "num", text: String(p.busy) }));
-    tr.addEventListener("pointerenter", () => highlight(p.id));
-    tr.addEventListener("pointerleave", () => highlight(null));
-    tb.append(tr);
-  }
-  table.append(tb);
+function smallCard(title, text, key, get, unit = "") {
+  const o = outcome[key];
+  return h("section", "card", h("h2", "", title), h("p", "sub", text),
+    h("div", "bars", ...GROUPS.map((g) => bar(g, NAME[g], average(g, get), { unit })),
+      o.tested ? h("p", "chance", `${o.p < 0.05 ? "Unlikely to be chance" : "Can easily be chance"} (${pText(o.p)})`) : null));
 }
 
-// ---------- render ----------
+// ---------- participants ----------
 
-function renderCharts() {
-  renderSlope();
-  outcomeStrip("gain");
-  outcomeStrip("normChange");
-  renderSkills();
-  for (const k of ["solved", "wrong", "secondsPerSolved", "help"]) outcomeStrip(k);
-  renderProblemChart();
-  outcomeStrip("tlxRaw");
-  outcomeStrip("sus", { ref: { v: 68, label: "68 = average" } });
-  renderTlxScales();
+function notes() {
+  const total = (g, key) => inGroup(done, g).reduce((s, r) => s + r[key], 0);
+  const skipped = (g) => inGroup(done, g).filter((r) => r.camera === "skipped").length;
+  const left = (g) => D.participants.filter((p) => p.group === g && p.status !== "completed").length;
+  const list = [];
+  if (GROUPS.some(left)) list.push(`Started but did not finish, so not counted: ${perGroup(left)}.`);
+  const offered = total("adaptive", "offered");
+  if (offered) list.push(`Group A's tutor offered help ${times(offered)}, and it was accepted ${times(total("adaptive", "accepted"))}.`);
+  if (GROUPS.some((g) => total(g, "busy"))) list.push(`Help requests the tutor was too busy to answer: ${perGroup((g) => total(g, "busy"))}.`);
+  if (GROUPS.some(skipped)) list.push(`Took part without the camera: ${perGroup(skipped)}.`);
+  return list.length ? h("section", "card", h("h2", "", "Good to know"), h("ul", "sub", ...list.map((t) => h("li", "", t)))) : "";
 }
 
-renderHeader();
-renderProgress();
-renderLearningTiles();
-renderLearningVerdict();
-for (const id of ["tut-legend", "exp-legend"]) groupLegend($(id));
-renderProblemTabs();
-renderCheckins();
-renderStats();
-renderChecks();
-renderPeople();
-renderCharts();
+function participantsCard() {
+  const card = h("details", "card", h("summary", "", `Everyone who finished (${done.length})`),
+    table(["Participant", "Quiz before", "Quiz after", "Problems solved", "Workload", "Ease of use"],
+      done.map((r) => [
+        h("span", "", h("span", `dot c-${r.group}`), `${r.id} (${NAME[r.group].slice(-1)})`),
+        `${num(r.pre)} of ${r.quizTotal}`, `${num(r.post)} of ${r.quizTotal}`, `${r.solved} of ${r.problemsTotal}`, num(r.tlxRaw), num(r.sus),
+      ])));
+  card.open = done.length <= 10; // a long list starts closed
+  return card;
+}
 
-let lastWidth = document.querySelector("main").clientWidth;
-let resizeTimer = null;
-addEventListener("resize", () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    const w = document.querySelector("main").clientWidth;
-    if (w !== lastWidth) { lastWidth = w; renderCharts(); }
-  }, 150);
-});
+/** Only once the tests exist: the numbers to copy into the thesis. */
+function statsCard() {
+  const cell = (s, d) => `${num(s.mean, d)} (${num(s.sd, d)})`;
+  const rows = [["gain", "Learning gain, questions", 2], ["solved", "Problems solved", 2], ["tlxRaw", "Workload (NASA-TLX)", 1], ["sus", "Ease of use (SUS)", 1]];
+  const a = D.ancova;
+  return h("details", "card", h("summary", "", "Statistics for the thesis"),
+    table(["Outcome", "Group A, mean (SD)", "Group B, mean (SD)", "Hedges' g", "p"],
+      rows.map(([key, label, d]) => {
+        const o = outcome[key];
+        return [label, ...GROUPS.map((g) => cell(o[g], d)), num(o.g, 2), o.tested ? pText(o.p).replace(/^p (= )?/, "") : "–"];
+      })),
+    h("p", "sub", "p: two-sided Mann–Whitney U test." + (a
+      ? ` Main test, ANCOVA (final quiz, adjusted for the first quiz): A − B = ${num(a.groupEffect, 2)} questions, ` +
+        `95% CI ${num(a.ciLow, 2)} to ${num(a.ciHigh, 2)}, t(${a.df}) = ${num(a.t, 2)}, ${pText(a.p)}.`
+      : "")));
+}
+
+// ---------- page ----------
+
+if (D.demo) report.append(h("p", "banner", "Example with made-up participants. These are not results."));
+else if (D.includeTests) report.append(h("p", "banner", "Includes your own test runs (ST codes). These are not results."));
+
+const [title, text] = answer();
+report.append(h("section", "card", h("p", "answer", title), h("p", "", text)));
+if (done.length) {
+  report.append(
+    learningCard(),
+    h("div", "three",
+      smallCard("Problems solved", "Share of the tutoring problems. Higher is better.", "solved", (r) => (100 * r.solved) / r.problemsTotal, "%"),
+      smallCard("Workload", "How demanding it felt, 0–100 (NASA-TLX). Lower is better.", "tlxRaw", (r) => r.tlxRaw),
+      smallCard("Ease of use", "Rating of the tutor, 0–100 (SUS). Higher is better, 68 is average.", "sus", (r) => r.sus)),
+    notes(),
+    participantsCard());
+  if (tested) report.append(statsCard());
+}
+const when = new Date(D.generatedAt).toLocaleDateString("en-GB", { dateStyle: "long" });
+const foot = h("p", "sub", `Data from ${when}. Full details are in the CSV files next to this page.`);
+foot.style.marginTop = "20px";
+report.append(foot);
 </script>
 </body>
 </html>

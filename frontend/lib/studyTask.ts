@@ -12,7 +12,6 @@
 import { cents, choice, exact, prob, type Problem } from "./problems";
 
 export const STUDY_TIME_LIMIT_MIN = 20;
-export const STUDY_TIME_LIMIT_MS = STUDY_TIME_LIMIT_MIN * 60_000;
 
 export const STUDY_PROBLEMS: readonly Problem[] = [
   // ---------- warm-ups ----------
@@ -120,3 +119,13 @@ export const STUDY_PROBLEMS: readonly Problem[] = [
     solution: "Your first pick is right only 1/3 of the time. The host never opens the car's door, so the other 2/3 of the time the car is behind the door you can switch to. Switching wins 2/3 of the time.",
   },
 ];
+
+// ---------- the short demo (/study?demo) ----------
+// Every step of the study in about 10 minutes, for showing it to someone. Only
+// ever a test run. The quizzes keep the questions that mirror these problems
+// (DEMO_TEST_FORMS in studyTests.ts).
+
+export const DEMO_TIME_LIMIT_MIN = 5;
+
+const DEMO_PROBLEM_IDS = ["linear-4-7-8", "discount-80-25", "bat-and-ball"];
+export const DEMO_PROBLEMS: readonly Problem[] = STUDY_PROBLEMS.filter((p) => DEMO_PROBLEM_IDS.includes(p.id));

@@ -15,15 +15,23 @@ import {
   ShieldIcon,
   TargetIcon,
 } from "@/components/collect/icons";
-import { STUDY_PROBLEMS, STUDY_TIME_LIMIT_MIN } from "@/lib/studyTask";
 
 // Placeholder wording: replace with (or align to) the consent form approved
 // by your supervisor / the JYU ethics process before real participants use it.
 // The participant code is only created once they agree.
 export default function StudyConsent({
+  problems,
+  tutoringMinutes,
+  totalMinutes,
   busy,
   onAgree,
 }: {
+  /** Number of tutoring problems. */
+  problems: number;
+  /** The tutoring's time limit. */
+  tutoringMinutes: number;
+  /** The whole session, roughly. */
+  totalMinutes: number;
   /** Creating the participant: the button waits. */
   busy: boolean;
   onAgree: () => void;
@@ -38,10 +46,10 @@ export default function StudyConsent({
       <h2 className="hero-title">Learn with an AI tutor</h2>
       <p className="lead">
         This session is part of an MSc thesis at the University of Jyväskylä. You will take a short
-        quiz, then solve {STUDY_PROBLEMS.length} short maths and logic problems (at most{" "}
-        {STUDY_TIME_LIMIT_MIN} minutes) with an AI tutor that you can chat with and ask for hints,
+        quiz, then solve {problems} short maths and logic problems (at most{" "}
+        {tutoringMinutes} minutes) with an AI tutor that you can chat with and ask for hints,
         answer two short questionnaires about the tutor, and take a second short quiz. In total
-        about 40 minutes. The study compares different versions of the tutor; which one you get is
+        about {totalMinutes} minutes. The study compares different versions of the tutor; which one you get is
         decided at random.
       </p>
 
@@ -49,8 +57,8 @@ export default function StudyConsent({
         <Fact icon={<PencilIcon />} value="2 short quizzes" label="before and after" />
         <Fact
           icon={<TargetIcon />}
-          value={`${STUDY_PROBLEMS.length} problems`}
-          label={`with the AI tutor, up to ${STUDY_TIME_LIMIT_MIN} min`}
+          value={`${problems} problems`}
+          label={`with the AI tutor, up to ${tutoringMinutes} min`}
         />
         <Fact icon={<ShieldIcon />} value="No video" label="leaves this computer" />
       </div>

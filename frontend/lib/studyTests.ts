@@ -21,6 +21,7 @@
 
 import { isCorrectNumber } from "./exercises";
 import { cents, exact, readAnswers, type NumberAnswer } from "./problems";
+import { DEMO_PROBLEMS } from "./studyTask";
 
 export type TestForm = "A" | "B";
 
@@ -154,6 +155,14 @@ export const TEST_FORMS: Record<TestForm, readonly TestItem[]> = {
       answer: fraction(2 / 3, 0.005),
     },
   ],
+};
+
+const inDemo = (item: TestItem) => DEMO_PROBLEMS.some((p) => p.id === item.mirrors);
+
+/** The short demo's quizzes (/study?demo): only the questions that mirror its problems. */
+export const DEMO_TEST_FORMS: Record<TestForm, readonly TestItem[]> = {
+  A: TEST_FORMS.A.filter(inDemo),
+  B: TEST_FORMS.B.filter(inDemo),
 };
 
 /** null: the input isn't a number (ask again); otherwise whether it is correct under any reading. */
