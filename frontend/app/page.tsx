@@ -1,223 +1,135 @@
-"use client";
+// The start page: two big buttons into the research (/study and /collect) and
+// a short explanation of the tutor, all in one window without scrolling.
+// Nothing runs here: no camera, no session.
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import AiSparkle from "@/components/AiSparkle";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import AppHeader from "@/components/AppHeader";
-import { CameraIcon, MouseIcon, PulseIcon, ShieldIcon } from "@/components/collect/icons";
-import ProblemResults from "@/components/results/ProblemResults";
-import SessionCard from "@/components/SessionCard";
-import TakePart from "@/components/TakePart";
-import TutorWorkspace from "@/components/TutorWorkspace";
-import WebcamFaceMesh from "@/components/WebcamFaceMesh";
-import { useMouseTracking } from "@/hooks/useMouseTracking";
-import { useSignalBatcher } from "@/hooks/useSignalBatcher";
-import { useTutorSession } from "@/hooks/useTutorSession";
-import { startSession, type ModelInfo, type SessionInfo } from "@/lib/api";
-import { EyeAccumulator, type EyeSample } from "@/lib/eyeSignals";
-import type { Features } from "@/lib/features";
+import { ArrowRightIcon, CameraIcon, ChatIcon, ClockIcon, PulseIcon } from "@/components/collect/icons";
+import EduBackdrop from "@/components/EduBackdrop";
+import { DIFFICULTY_POINTS } from "@/lib/problems";
+import type { ModelState } from "@/lib/problemReport";
 
-function stateLabel(state: string | null): string {
-  if (!state) return "Analyzing signals…";
-  if (state === "unknown") return "State unknown";
-  return state.charAt(0).toUpperCase() + state.slice(1);
-}
+// The tutor's reactions follow DEFAULT_HELP in lib/nudges.ts.
+const STATES: { state: ModelState; name: string; tutor: string }[] = [
+  { state: "engaged", name: "Engaged", tutor: "The tutor lets you carry on" },
+  { state: "confused", name: "Confused", tutor: "It offers a hint" },
+  { state: "bored", name: "Bored", tutor: "It offers a more fun version" },
+  { state: "frustrated", name: "Frustrated", tutor: "It offers to go step by step" },
+];
 
-/** Says which model the state badge comes from, so a demo model is never mistaken for a real one. */
-function describeModel(model: ModelInfo | null, batchesSent: number) {
-  if (batchesSent === 0) return { tag: null, short: "waiting for the first signals", long: "" };
-  if (!model) {
-    return { tag: null, short: "ML service not reachable", long: "The ML service is not reachable, so no state is inferred." };
-  }
-  if (!model.trained) {
-    return {
-      tag: "untrained",
-      short: "untrained placeholder (states are not meaningful)",
-      long: "Untrained placeholder model: these states are not meaningful yet.",
-    };
-  }
-  if (model.data === "synthetic") {
-    return {
-      tag: "demo",
-      short: "demo, trained on mock data",
-      long: `Demo model trained on synthetic data (${model.name}), for testing the pipeline, not real accuracy.`,
-    };
-  }
-  return { tag: null, short: "trained on pilot data", long: `Model trained on pilot data (${model.name}).` };
+// Same rules as starsFor() in lib/problemReport.ts.
+const STARS = [
+  { stars: 3, when: "Right on the first try" },
+  { stars: 2, when: "After 1 or 2 wrong answers" },
+  { stars: 1, when: "After 3 or more" },
+];
+
+function Choice({
+  href,
+  kind,
+  title,
+  time,
+  children,
+}: {
+  href: string;
+  kind: "study" | "collect";
+  title: string;
+  time: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link href={href} className="home-choice" data-kind={kind}>
+      <b>{title}</b>
+      <span className="home-choice-text">{children}</span>
+      <span className="home-choice-foot">
+        <span className="home-choice-time">
+          <ClockIcon /> {time}
+        </span>
+        <span className="home-choice-go">
+          <ArrowRightIcon />
+        </span>
+      </span>
+    </Link>
+  );
 }
 
 export default function Home() {
-  const [session, setSession] = useState<SessionInfo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const eyeAcc = useRef<EyeAccumulator | null>(null);
-  if (!eyeAcc.current) eyeAcc.current = new EyeAccumulator();
-  const mouseAcc = useMouseTracking();
-
-  // Problems, check-ins, results and their logging (shared with /study).
-  const tutor = useTutorSession(session);
-  const { finished, history, stats } = tutor;
-
-  const connect = useCallback(async () => {
-    const s = await startSession();
-    setSession(s);
-    setError(null);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    async function tryConnect() {
-      try {
-        await connect();
-      } catch {
-        if (cancelled) return;
-        // Backend may still be booting (tsx compile + Mongo connect) — keep retrying.
-        setError("Backend not reachable yet — retrying every 3 s…");
-        timer = setTimeout(tryConnect, 3000);
-      }
-    }
-    void tryConnect();
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [connect]);
-
-  const handleNewChat = useCallback(async () => {
-    try {
-      await connect(); // fresh session: new id, new A/B assignment, empty signal buffer
-    } catch {
-      setError("Could not start a new session — backend unreachable.");
-    }
-  }, [connect]);
-
-  // ---------- signals ----------
-
-  const handleEyeSample = useCallback((sample: EyeSample) => {
-    eyeAcc.current!.add(sample);
-  }, []);
-
-  const collect = useCallback(
-    (windowSeconds: number): Features => ({
-      ...eyeAcc.current!.flush(windowSeconds),
-      ...mouseAcc.current.flush(windowSeconds),
-    }),
-    [mouseAcc],
-  );
-
-  const { lastState, batchesSent, model } = useSignalBatcher(
-    session?.sessionId ?? null,
-    collect,
-    undefined,
-    tutor.handleState,
-  );
-  const modelNote = describeModel(model, batchesSent);
-
-  const adaptive = session?.abGroup === "adaptive";
-  const nudgeNote = `Based on your face and mouse signals over the last ~10 s${
-    modelNote.tag ? ` (${modelNote.tag} model)` : ""
-  }.`;
-
+  const { easy, medium, hard } = DIFFICULTY_POINTS;
   return (
     <main className="page home">
-      <AppHeader subtitle="MSc thesis prototype · University of Jyväskylä">
-        <span
-          className="badge badge-state"
-          data-state={lastState ?? "unknown"}
-          title={`Cognitive state inferred by the LSTM from the last minute of webcam + mouse signals, updated every 5 s. ${modelNote.long}`}
-        >
-          <i className="dot" /> {stateLabel(lastState)}
-          {modelNote.tag && <span className="badge-tag">{modelNote.tag}</span>}
-        </span>
-        {session && (
-          <span
-            className="badge badge-group"
-            data-group={session.abGroup}
-            title={
-              session.abGroup === "adaptive"
-                ? "A/B condition: tutor responses are tuned to your inferred cognitive state"
-                : "A/B condition: tutor responses ignore cognitive state (control)"
-            }
-          >
-            {session.abGroup === "adaptive" && <AiSparkle size={12} />}
-            {session.abGroup === "adaptive" ? "Adaptive tutoring" : "Standard tutoring"}
-          </span>
-        )}
-        <span className="badge" title="5-second multimodal signal windows sent to the backend">
-          <b>{batchesSent}</b> windows sent
-        </span>
-      </AppHeader>
+      <EduBackdrop />
+      <AppHeader subtitle="MSc thesis · University of Jyväskylä" />
 
-      <TakePart />
+      <section className="home-start" aria-labelledby="home-title">
+        <h2 id="home-title">A tutor that notices when you need help</h2>
+        <p>Pick how you&apos;d like to take part.</p>
 
-      {error && <p className="error">{error}</p>}
+        <div className="home-choices">
+          <Choice href="/study" kind="study" title="Join the study" time="About 40 minutes">
+            Solve maths and logic problems with the AI tutor.
+          </Choice>
+          <Choice href="/collect" kind="collect" title="Contribute data" time="About 30 minutes">
+            Answer questions and tell us how you feel, to help train the AI.
+          </Choice>
+        </div>
 
-      <div className="columns">
-        <TutorWorkspace tutor={tutor} session={session} onNewChat={handleNewChat} nudgeNote={nudgeNote} />
-        <aside className="sidebar">
-          <WebcamFaceMesh onSample={handleEyeSample} />
-          <SessionCard stats={stats} history={history}>
-            <p className="session-checkins" data-on={adaptive}>
-              <AiSparkle size={12} />
-              {session
-                ? adaptive
-                  ? "AI check-ins on: the tutor offers help when you seem stuck or bored."
-                  : "AI check-ins off: standard tutoring doesn't react to your state."
-                : "Connecting…"}
-            </p>
-          </SessionCard>
-          <section className="card how-card" aria-labelledby="how-title">
-            <h2 id="how-title">How this works</h2>
-            <ul>
-              <li>
-                <span className="how-icon">
-                  <CameraIcon size={15} />
-                </span>
-                <span>
-                  <b>Face &amp; eyes</b> — openness, blinks, gaze and head movement
-                </span>
+        {/* Temporary: delete this link (and .home-demo in home.css) after the demo. */}
+        <Link href="/study?demo" className="home-demo">
+          Join the study (demo) · 10 min
+        </Link>
+      </section>
+
+      <div className="card home-info">
+        <section aria-labelledby="how-title">
+          <h2 id="how-title">How it works</h2>
+          <ol className="home-steps">
+            <li>
+              <CameraIcon />
+              <span>Your camera and mouse pick up signs like blinks and pauses. No video leaves your computer.</span>
+            </li>
+            <li>
+              <PulseIcon />
+              <span>Every 5 seconds, an AI model estimates your learning state.</span>
+            </li>
+            <li>
+              <ChatIcon />
+              <span>If you seem to need help, the tutor offers it.</span>
+            </li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="states-title">
+          <h2 id="states-title">The four learning states</h2>
+          <ul className="home-states">
+            {STATES.map((s) => (
+              <li key={s.state} data-state={s.state}>
+                <b>{s.name}</b>
+                <span>{s.tutor}</span>
               </li>
-              <li>
-                <span className="how-icon">
-                  <MouseIcon size={15} />
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="score-title">
+          <h2 id="score-title">How scoring works</h2>
+          <ul className="home-stars">
+            {STARS.map(({ stars, when }) => (
+              <li key={stars}>
+                <span className="home-stars-row" role="img" aria-label={`${stars} of 3 stars`}>
+                  {"★".repeat(stars)}
+                  <i>{"★".repeat(3 - stars)}</i>
                 </span>
-                <span>
-                  <b>Mouse</b> — movement, speed, clicks and pauses
-                </span>
+                <span>{when}</span>
               </li>
-              <li>
-                <span className="how-icon">
-                  <PulseIcon size={15} />
-                </span>
-                <span>
-                  <b>Every 5 s</b> these numbers are sent to estimate your learning state
-                </span>
-              </li>
-              <li>
-                <span className="how-icon">
-                  <ShieldIcon size={15} />
-                </span>
-                <span>The camera image never leaves your browser</span>
-              </li>
-            </ul>
-            <p className="how-session">
-              Model: {modelNote.short}
-              {session && ` · session ${session.sessionId.slice(0, 8)}`}
-            </p>
-          </section>
-        </aside>
+            ))}
+          </ul>
+          <p>
+            Harder problems give more points ({easy}, {medium} or {hard}). Hints are free, and your state never
+            changes your score.
+          </p>
+        </section>
       </div>
-
-      {finished && (
-        <ProblemResults
-          key={finished.record.startedAt}
-          record={finished.record}
-          summary={finished.summary}
-          session={stats}
-          modelNote={modelNote.long || "No model information yet."}
-          onNext={tutor.startProblem}
-        />
-      )}
     </main>
   );
 }

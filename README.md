@@ -58,12 +58,11 @@ This uses `concurrently` to start all three services:
 - backend → http://127.0.0.1:5000
 - ml-service → http://127.0.0.1:8000 (uses `ml-service/.venv/bin/uvicorn`, so the venv must exist)
 
-Open http://localhost:3000, allow camera access, and solve problems. Each one
-is drawn at random from a mixed bank (`frontend/lib/problems.ts`: arithmetic,
-percentages, fractions, algebra, patterns, geometry, logic puzzles,
-probability; warm-up → brain teaser) so that different states actually occur.
-Signal batches leave every 5 s; the header shows the latest inferred state and
-**Hint** fetches a hint.
+Open http://localhost:3000. The start page explains the tutor and links to the
+two ways to take part, `/study` and `/collect`; it uses no camera and starts no
+session. To see the tutor itself, use the small "Join the study (demo)" link
+(`/study?demo`, always a test run). While someone solves problems there, signal
+batches leave every 5 s and **Hint** fetches a hint.
 
 - **Check-ins (adaptive group only):** when two readings in a row (≈10 s) say
   confused, bored or frustrated, the tutor offers help in a bubble above the
@@ -76,10 +75,9 @@ Signal batches leave every 5 s; the header shows the latest inferred state and
   problem, expiry, when the easier version is offered) are in
   `frontend/lib/nudges.ts`; the help kind is logged as `help` on
   `problemevents` and `hints`.
-- **Results:** after each solved (or skipped) problem a dialog shows stars,
-  points, the inferred state over time with hints and answers marked, the
-  state mix before vs after the first hint, and a moment-by-moment table; then
-  the next problem starts. Hints never cost points, so the score doesn't
+- **Results:** after each solved (or skipped) problem a dialog shows stars and
+  points; then the next problem starts. (It can also chart the inferred states,
+  but the study turns that off with `showStates={false}`.) Hints never cost points, so the score doesn't
   discourage accepting help.
 
 > **macOS note:** AirPlay Receiver also listens on port 5000, which is why the
@@ -255,7 +253,7 @@ persisted with their group.
 
 | Mode    | Where       | Group                                   | Participant |
 | ------- | ----------- | --------------------------------------- | ----------- |
-| `demo`  | `/`         | coin flip per session ("New chat" re-draws) | none — never analysed |
+| `demo`  | none now (the old live tutor on `/`) | coin flip per session | none — never analysed |
 | `study` | `/study`    | fixed per participant (between-subjects) | LRN001… in `studyparticipants` |
 | `pilot` | `/collect`  | always `control`                        | P001… in `participants` |
 
@@ -281,8 +279,8 @@ Researcher-only URL options:
 - `?test`: your own trial runs (ST001… codes, `isTest: true`).
 - `?demo`: every step in about 10 minutes, to show the study to someone: 3 of
   the 12 problems (5 minutes at most) and the 3 questions per quiz that mirror
-  them; both questionnaires in full. Always a test run. The main page links to
-  it as "Join the study (for demo)".
+  them; both questionnaires in full. Always a test run. The start page links to
+  it as "Join the study (demo)".
 - `?limit=<seconds>`: a shorter time limit (10–3600 s) to try the time-up
   ending. Always a test run, so it can't shorten a real participant's session.
 
@@ -313,8 +311,8 @@ What the study page does:
   **20 minutes**, whichever comes first. Participants see "Problem 3 of 12"
   but no countdown, to avoid extra time pressure. The list is frozen
   (separate from the demo's random bank); change it only between studies.
-- **Tutoring:** the same problem loop as `/` (`frontend/hooks/useTutorSession.ts`),
-  but nothing reveals the group or the inferred states: no state/group badges,
+- **Tutoring:** the problem loop in `frontend/hooks/useTutorSession.ts`;
+  nothing reveals the group or the inferred states: no state/group badges,
   no "New chat", no state chart in the results, no "tuned to your state" tags.
   The adaptive group still gets the check-in bubbles; they are the intervention.
 - **Ending the tutoring:** after problem 12 the results button says "Finish".

@@ -1,6 +1,6 @@
 /* ==========================================================================
    The tutoring screen: problem card (warm) above the tutor chat (cool),
-   with the camera and session cards in the sidebar. Used by / and /study;
+   with the camera and session cards in the sidebar. Used by /study;
    /collect uses the chat and the camera card.
    ========================================================================== */
 
@@ -15,10 +15,6 @@
   height: calc(100vh - var(--chrome, 150px));
   min-height: 640px;
   min-width: 0;
-}
-
-.page.home {
-  --chrome: 232px; /* header + "take part" strip */
 }
 
 .page.study {
@@ -1100,213 +1096,9 @@
   color: var(--text-faint);
 }
 
-.session-checkins {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.45rem;
-  margin: 0.8rem 0 0;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--border-soft);
-  font-size: 0.74rem;
-  line-height: 1.45;
-  color: var(--text-dim);
-}
-
-.session-checkins svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.session-checkins[data-on="false"] svg {
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-
-/* ---------- sidebar: "how this works" (/) ---------- */
-
-.how-card {
-  padding: 1rem 1.1rem 0.9rem;
-}
-
-.how-card h2 {
-  margin: 0 0 0.6rem;
-  font-size: 0.86rem;
-  color: var(--text);
-}
-
-.how-card ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.6rem;
-}
-
-.how-card li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--text-dim);
-}
-
-.how-card li b {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.how-icon {
-  --tone: var(--ai-1);
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--tone) 11%, #ffffff);
-  color: var(--tone);
-}
-
-.how-card li:nth-child(2) .how-icon { --tone: var(--ai-2); }
-.how-card li:nth-child(3) .how-icon { --tone: #d97706; }
-.how-card li:nth-child(4) .how-icon { --tone: var(--ok); }
-
-.how-session {
-  margin: 0.8rem 0 0;
-  padding-top: 0.65rem;
-  border-top: 1px solid var(--border-soft);
-  font-size: 0.72rem;
-  color: var(--text-faint);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---------- take part: links to /collect and /study (/) ---------- */
-
-.take-part {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem 1.25rem;
-  flex-wrap: wrap;
-  padding: 0.5rem 0.5rem 0.5rem 1.1rem;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
-/* Wraps its text before the three links drop to a second row. */
-.take-part-intro {
-  flex: 1 1 200px;
-}
-
-.take-part-intro h2 {
-  margin: 0;
-  font-size: 0.94rem;
-  color: var(--text);
-}
-
-.take-part-intro p {
-  margin: 0.05rem 0 0;
-  font-size: 0.78rem;
-  color: var(--text-faint);
-}
-
-.take-part-links {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.take-part-link {
-  --accent: #d97706;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  min-width: 240px;
-  padding: 0.42rem 0.8rem 0.42rem 0.45rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-  border-radius: 13px;
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  color: var(--text);
-  text-decoration: none;
-  transition: transform 0.15s var(--ease-out), border-color 0.15s, box-shadow 0.15s;
-}
-
-.take-part-link[data-kind="study"] {
-  --accent: var(--primary-2);
-}
-
-.take-part-link:hover,
-.take-part-link:focus-visible {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--accent) 70%, transparent);
-}
-
-.take-part-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.take-part-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
-  color: var(--accent);
-}
-
-.take-part-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.take-part-text b {
-  font-size: 0.87rem;
-}
-
-.take-part-text small {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  margin-top: 0.1rem;
-  font-size: 0.72rem;
-  color: var(--text-faint);
-}
-
-.take-part-arrow {
-  flex: none;
-  color: var(--accent);
-  transition: transform 0.15s var(--ease-out);
-}
-
-.take-part-link:hover .take-part-arrow {
-  transform: translateX(3px);
-}
-
 /* ---------- small screens ---------- */
 
 @media (max-width: 640px) {
-  .take-part {
-    padding: 0.8rem;
-  }
-
-  .take-part-links {
-    width: 100%;
-  }
-
-  .take-part-link {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
   .problem-meta {
     margin-left: 0;
     width: 100%;
