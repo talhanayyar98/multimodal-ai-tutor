@@ -2,11 +2,11 @@
 
 Reads the study data from MongoDB and writes one folder per run to
 ab-reports/<time>/:
-  report.html        graphs + statistics; one self-contained file that opens offline
+  report.html        the short version: the main results on one page that opens offline
   participants.csv   one row per study participant (every status), for SPSS / R / Excel
   problems.csv       one row per participant × tutoring problem
   test_answers.csv   one row per pre-/post-test answer
-  summary.json       the numbers behind report.html
+  summary.json       every statistic, also the ones report.html leaves out
 
 Who counts: only participants with status "completed" (they did the pre-test,
 the tutoring, NASA-TLX, SUS and the post-test). Everyone else appears in the
@@ -161,6 +161,8 @@ def build_participant(p: dict, answers: list[dict], events: list[dict], busy: in
     sus = p.get("sus") or {}
     stage = p.get("stage") or "consent"
     completed = p.get("status") == "completed"
+    # The short demo (/study?demo, always a test run) has fewer quiz questions, and one per tutoring problem.
+    short = completed and bool(p.get("isTest")) and pre["answered"] < TEST_ITEMS
     return {
         "id": pid,
         "isTest": bool(p.get("isTest")),
@@ -174,6 +176,8 @@ def build_participant(p: dict, answers: list[dict], events: list[dict], busy: in
         "tutoringEnd": stage_note(p, "tlx") or ("ended-early" if p.get("status") == "ended-early" and stage == "tutoring" else None),
         "pre": pre["correct"] if pre["answered"] else None,
         "post": post["correct"] if post["answered"] else None,
+        "quizTotal": pre["answered"] if short else TEST_ITEMS,
+        "problemsTotal": pre["answered"] if short else STUDY_PROBLEMS,
         "preAnswered": pre["answered"],
         "postAnswered": post["answered"],
         "preDontKnow": pre["dontKnow"],

@@ -364,16 +364,14 @@ npm run ab-report -- --demo           # made-up participants, to preview the pag
 
 Each run writes a new git-ignored folder `ml-service/ab-reports/<time>/`:
 
-- `report.html`: Group A vs Group B in graphs, one self-contained page that
-  opens offline. Learning (each person's pre → post line, gain, normalized
-  change, per skill), the tutoring (problems solved, wrong answers, time, help,
-  problem by problem, Group A's check-ins), NASA-TLX and SUS, a table of every
-  comparison, checks (test-order balance, camera skipped, "Tutor busy"
-  replies, quiz-form difficulty) and how far everyone got.
-- `participants.csv`, `problems.csv`, `test_answers.csv`: the same data for
-  SPSS, R or Excel. `summary.json`: the numbers behind the page.
+- `report.html`: the short version, one page that opens offline. The result in
+  one sentence, then Group A vs Group B on quiz score before and after, problems
+  solved, workload (NASA-TLX) and ease of use (SUS), and everyone who finished.
+- `participants.csv`, `problems.csv`, `test_answers.csv`: all the data in detail,
+  for SPSS, R or Excel. `summary.json`: every statistic, also the ones the page
+  leaves out (such as the six TLX scales and quiz-form difficulty).
 
-Only `completed` participants are compared. Descriptives are always shown;
+Only `completed` participants are compared. Averages are always shown;
 the tests (Mann–Whitney U and Hedges' g per outcome, ANCOVA post ~ pre + group
 for learning, Wilcoxon pre vs post within each group) appear once both groups
 have 5 completed participants (`MIN_N_FOR_TESTS` in `ml-service/ab_report.py`,
