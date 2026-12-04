@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./styles/home.css";
 import "./styles/tutor.css";
 import "./styles/steps.css";
 import "./styles/results.css";

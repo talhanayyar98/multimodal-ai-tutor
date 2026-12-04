@@ -8,7 +8,7 @@ import type { SessionInfo } from "@/lib/api";
 const WELCOME =
   "Hi! I'm your tutor. Type your answer in the box above, or talk it through with me here. Tap Hint whenever you like.";
 
-/** The problem card + tutor chat of the tutoring loop (used by / and /study). */
+/** The problem card + tutor chat of the tutoring loop (used by /study). */
 export default function TutorWorkspace({
   tutor,
   session,

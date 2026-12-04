@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { CheckIcon, FlameIcon, StarIcon } from "@/components/collect/icons";
 import type { HistoryEntry } from "@/lib/problemReport";
 
-/** Points, solved, streak and stars per problem (used by / and /study). */
+/** Points, solved, streak and stars per problem (used by /study). */
 export default function SessionCard({
   stats,
   history,
