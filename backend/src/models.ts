@@ -1,7 +1,7 @@
 import { model, Schema } from "mongoose";
 import type { AbGroup, SessionMode } from "./store";
 
-const AB_GROUPS: AbGroup[] = ["adaptive", "control"];
+export const AB_GROUPS: AbGroup[] = ["adaptive", "control"];
 export const SESSION_MODES: readonly SessionMode[] = ["demo", "study", "pilot"];
 
 // The four model states plus "neutral" ("none of these fit"). Neutral reports

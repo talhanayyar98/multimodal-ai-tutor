@@ -20,7 +20,7 @@
   --warn-bg: #fdf1d6;
   --warn-ink: #5e4100;
 }
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --page: #0d0d0d;
@@ -92,11 +92,31 @@ li { margin-top: 4px; }
 .people .uncounted td { color: var(--ink-2); opacity: .85; }
 summary { cursor: pointer; font-weight: 600; }
 details .sub { margin-top: 10px; }
+.foot { margin-top: 20px; }
 
 @media (max-width: 720px) {
   .three { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .two { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .card { padding: 18px 16px; }
+}
+
+/* The PDF: white A4 pages, no card cut in half, the wide participants table on its own landscape page. */
+@page { size: A4; margin: 12mm; }
+@page wide { size: A4 landscape; margin: 12mm; }
+@media print {
+  :root { --page: #fff; --surface: #fff; }
+  body { font-size: 14px; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  main { max-width: none; padding: 0; }
+  .card, tr { break-inside: avoid; }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+  .people { page: wide; position: static; transform: none; width: auto; padding: 0; border: 0; break-inside: auto; }
+  .people table { font-size: 11px; }
+  .people th { font-size: 10px; }
+  .people th, .people td { padding: 5px; }
+  .people + .foot { page: wide; }
+  .table-wrap { overflow: visible; }
+  .screen-only { display: none; }
 }
 </style>
 </head>
@@ -326,9 +346,9 @@ if (done.length) {
 }
 if (D.participants.length) report.append(participantsCard());
 const when = new Date(D.generatedAt).toLocaleDateString("en-GB", { dateStyle: "long" });
-const foot = h("p", "sub", `Data from ${when}. Full details are in the CSV files next to this page.`);
-foot.style.marginTop = "20px";
+const foot = h("p", "sub foot", `Data from ${when}.`, h("span", "screen-only", " Full details are in the CSV files next to this page."));
 report.append(foot);
+addEventListener("beforeprint", () => document.querySelectorAll("details").forEach((d) => (d.open = true)));
 </script>
 </body>
 </html>

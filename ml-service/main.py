@@ -5,9 +5,10 @@ from __future__ import annotations
 import math
 from dataclasses import asdict
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
+from ab_report import report_pdf
 from model import FEATURE_DIM
 from predictor import Predictor, configured_run
 
@@ -54,3 +55,8 @@ def infer(req: InferRequest) -> InferResponse:
 
     state, probs = predictor.predict(req.features)
     return InferResponse(state=state, probs=probs, model=ModelInfoOut(**asdict(predictor.info)))
+
+
+@app.get("/ab-report.pdf")
+def ab_report_pdf() -> Response:
+    return Response(report_pdf(), media_type="application/pdf")

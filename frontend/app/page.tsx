@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import AppHeader from "@/components/AppHeader";
 import { ArrowRightIcon, CameraIcon, ChatIcon, ClockIcon, PulseIcon } from "@/components/collect/icons";
 import EduBackdrop from "@/components/EduBackdrop";
+import HomeDownloads from "@/components/HomeDownloads";
 import { DIFFICULTY_POINTS } from "@/lib/problems";
 import type { ModelState } from "@/lib/problemReport";
 
@@ -74,10 +75,13 @@ export default function Home() {
           </Choice>
         </div>
 
-        {/* Temporary: delete this link (and .home-demo in home.css) after the demo. */}
-        <Link href="/study?demo" className="home-demo">
-          Join the study (demo) · 10 min
-        </Link>
+        <div className="home-extra">
+          {/* Temporary: delete this link (and .home-demo in home.css) after the demo. */}
+          <Link href="/study?demo" className="home-demo">
+            Join the study (demo) · 10 min
+          </Link>
+          <HomeDownloads />
+        </div>
       </section>
 
       <div className="card home-info">

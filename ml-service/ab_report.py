@@ -29,6 +29,9 @@ import argparse
 import csv
 import json
 import math
+import shutil
+import subprocess
+import tempfile
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -563,6 +566,37 @@ def write_outputs(payload: dict, raw: dict, out_dir: Path) -> Path:
     html = out_dir / "report.html"
     html.write_text(template.replace(PLACEHOLDER, data))
     return html
+
+
+def find_chrome() -> str | None:
+    mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    names = [mac, "google-chrome", "chromium", "chromium-browser", "chrome"]
+    return next((found for name in names if (found := shutil.which(name))), None)
+
+
+def print_pdf(html: Path, pdf: Path) -> None:
+    """report.html as a PDF, printed by Chrome in the background (its own empty profile)."""
+    chrome = find_chrome()
+    if not chrome:
+        raise RuntimeError("Google Chrome is needed to make the PDF")
+    subprocess.run(
+        [
+            chrome, "--headless", "--disable-gpu", "--no-first-run", "--no-pdf-header-footer",
+            f"--user-data-dir={pdf.parent / 'chrome'}", f"--print-to-pdf={pdf}", html.resolve().as_uri(),
+        ],
+        check=True, capture_output=True, timeout=25,
+    )
+
+
+def report_pdf() -> bytes:
+    """The report on the real participants right now, for the start page's download."""
+    raw = load_raw(mongo_uri(None), include_tests=False)
+    payload = build_payload(raw, include_tests=False, demo=False, min_n=MIN_N_FOR_TESTS)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        html = write_outputs(payload, raw, Path(tmp) / "report")
+        pdf = Path(tmp) / "report.pdf"
+        print_pdf(html, pdf)
+        return pdf.read_bytes()
 
 
 def main() -> None:

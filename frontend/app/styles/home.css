@@ -76,7 +76,8 @@
 }
 
 .home-choice:focus-visible,
-.home-demo:focus-visible {
+.home-demo:focus-visible,
+.home-download:focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 3px;
 }
@@ -139,10 +140,60 @@
   transform: translateX(4px);
 }
 
+/* ---------- under the buttons: the demo link and the downloads ---------- */
+
+.home-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 1em;
+}
+
+.home-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-left: auto;
+}
+
+.home-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.4em 0.95em;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.home-download svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--primary-ink);
+}
+
+.home-download:hover:not(:disabled) {
+  border-color: var(--primary-ink);
+}
+
+.home-download:disabled {
+  background: transparent;
+  color: var(--text-dim);
+  cursor: not-allowed;
+}
+
+.home-download:disabled svg {
+  color: inherit;
+}
+
 /* Temporary demo link: small and dashed, so it reads as not part of the page. */
 .home-demo {
-  align-self: flex-start;
-  margin-top: 1em;
   padding: 0.4em 0.95em;
   border: 1.5px dashed #a9afc4;
   border-radius: 999px;
@@ -349,7 +400,7 @@
     font-size: 1rem;
   }
 
-  /* The first screen: header, title, both buttons and the demo link. */
+  /* The first screen: header, title, both buttons, the demo link and the downloads. */
   .home-start {
     flex: none;
     min-height: calc(100svh - 6rem);
@@ -371,6 +422,10 @@
 
   .home-choice b {
     font-size: 1.6em;
+  }
+
+  .home-downloads {
+    margin-left: 0;
   }
 
   .home-info {

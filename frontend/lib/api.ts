@@ -193,6 +193,22 @@ export function logProblemEvent(sessionId: string, event: ProblemEventBody): voi
   }).catch(() => {});
 }
 
+// ---------- start page: downloads ----------
+
+export const TRAINING_DATA_URL = `${BACKEND_URL}/api/downloads/training-data.csv`;
+
+/** What can be downloaded now. The A/B report needs a real participant who finished in each group. */
+export async function fetchDownloads(): Promise<{ trainingData: boolean; abReport: boolean }> {
+  return parse(await fetch(`${BACKEND_URL}/api/downloads`));
+}
+
+/** Made on request from the newest study data, so it takes a few seconds. */
+export async function fetchAbReport(): Promise<Blob> {
+  const res = await fetch(`${BACKEND_URL}/api/downloads/ab-report.pdf`);
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  return res.blob();
+}
+
 // ---------- /study A/B study ----------
 
 /** The /study flow in order. Must match STUDY_STAGES in backend/src/models.ts. */

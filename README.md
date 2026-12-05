@@ -379,6 +379,15 @@ or `--min-n`). With fewer people a p-value says nothing.
 The consent text is a placeholder until the supervisor / JYU ethics process
 approves it (`frontend/components/study/StudyConsent.tsx`).
 
+### Downloads on the start page
+
+- **Training data (CSV):** the git-ignored file in `exports/` that the current
+  model was trained on. After retraining, update `TRAINING_CSV` in
+  `backend/src/downloadRoutes.ts`.
+- **A/B report (PDF):** the report above, made from the newest data. Disabled
+  until a real participant (no test runs) has finished in each group. Needs
+  Google Chrome on the computer that runs the ML service.
+
 ## Graceful degradation
 
 The end-to-end flow works before anything real is plugged in:

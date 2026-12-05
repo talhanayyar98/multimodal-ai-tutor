@@ -2,6 +2,7 @@ import "dotenv/config";
 import cors from "cors";
 import express from "express";
 import { connectDb } from "./db";
+import { downloadRouter } from "./downloadRoutes";
 import { pilotRouter } from "./pilotRoutes";
 import { router } from "./routes";
 import { studyRouter } from "./studyRoutes";
@@ -17,6 +18,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use("/api", router);
 app.use("/api", pilotRouter);
 app.use("/api", studyRouter);
+app.use("/api", downloadRouter);
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
