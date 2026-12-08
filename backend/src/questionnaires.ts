@@ -1,7 +1,7 @@
 // Validation and scoring of the study's questionnaires (wording and order:
 // frontend/lib/studyQuestionnaires.ts). Scores are computed here, not in the
 // page, so every stored score follows the same rules.
-import { SUS_ITEM_COUNT, TLX_SCALES } from "./models";
+import { SUS_ITEM_COUNT, TAM_CONSTRUCTS, TAM_POINTS, TLX_SCALES } from "./models";
 
 export type TlxScale = (typeof TLX_SCALES)[number];
 export type TlxAnswers = Record<TlxScale, number>;
@@ -35,4 +35,34 @@ export function scoreSus(raw: unknown): { items: number[]; score: number } | nul
   const items = raw as number[];
   const sum = items.reduce((s, v, i) => s + (i % 2 === 0 ? v - 1 : 5 - v), 0);
   return { items, score: sum * 2.5 };
+}
+
+export type TamConstruct = keyof typeof TAM_CONSTRUCTS;
+export const TAM_ITEM_IDS: readonly string[] = Object.values(TAM_CONSTRUCTS).flat();
+
+/**
+ * Technology acceptance (extended TAM): an answer for every item id and
+ * nothing else, each a whole number 1–7. A construct's score is the mean of
+ * its items (none is reverse-scored), rounded to 2 decimals. Returns null if
+ * any answer is missing, extra or off the scale.
+ */
+export function scoreTam(
+  raw: unknown,
+): { items: Record<string, number>; scores: Record<TamConstruct, number> } | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (Object.keys(r).length !== TAM_ITEM_IDS.length) return null;
+  const items: Record<string, number> = {};
+  for (const id of TAM_ITEM_IDS) {
+    const v = r[id];
+    if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > TAM_POINTS) return null;
+    items[id] = v;
+  }
+  const scores = {} as Record<TamConstruct, number>;
+  for (const key of Object.keys(TAM_CONSTRUCTS) as TamConstruct[]) {
+    const ids = TAM_CONSTRUCTS[key];
+    const mean = ids.reduce((sum, id) => sum + items[id], 0) / ids.length;
+    scores[key] = Math.round(mean * 100) / 100;
+  }
+  return { items, scores };
 }

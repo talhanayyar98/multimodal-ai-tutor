@@ -2,11 +2,15 @@
 
 import StepTrack, { type StepStatus, type TrackStep } from "@/components/StepTrack";
 
-export type StudyStep = "consent" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "posttest" | "done";
+export type StudyStep = "consent" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "tam" | "posttest" | "done";
 
-// What the participant sees: the two questionnaires are one step, "Your feedback".
+// What the participant sees: the three questionnaires are one step, "Your feedback".
 const SHOWN = ["consent", "pretest", "camera", "tutoring", "feedback", "posttest"] as const;
 type Shown = (typeof SHOWN)[number];
+
+/** The questionnaires inside "Your feedback", in order. */
+const FEEDBACK_PARTS = ["tlx", "sus", "tam"] as const;
+type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
 
 const LABEL: Record<Shown, string> = {
   consent: "Welcome",
@@ -19,11 +23,14 @@ const LABEL: Record<Shown, string> = {
 
 // Rough minutes per step, only for the "about N min left" estimate. The
 // tutoring's share is its time limit: an upper bound, not a countdown.
-const STUDY_MIN = { consent: 2, pretest: 6, camera: 1, questionnaire: 2, posttest: 6 };
-const DEMO_MIN = { consent: 0.5, pretest: 1, camera: 0.5, questionnaire: 1, posttest: 1 };
+type Fixed = Record<Exclude<Shown, "tutoring" | "feedback"> | FeedbackPart, number>;
+const STUDY_MIN: Fixed = { consent: 2, pretest: 6, camera: 1, tlx: 2, sus: 2, tam: 2, posttest: 6 };
+const DEMO_MIN: Fixed = { consent: 0.5, pretest: 1, camera: 0.5, tlx: 1, sus: 1, tam: 1, posttest: 1 };
+
+const isFeedbackPart = (step: StudyStep): step is FeedbackPart => (FEEDBACK_PARTS as readonly string[]).includes(step);
 
 function shownStep(step: StudyStep): Shown | "done" {
-  return step === "tlx" || step === "sus" ? "feedback" : step;
+  return isFeedbackPart(step) ? "feedback" : step;
 }
 
 /**
@@ -50,15 +57,18 @@ export default function StudyStepper({
 }) {
   const shown = shownStep(step);
   const current = shown === "done" ? SHOWN.length : SHOWN.indexOf(shown);
+  /** Which questionnaire is on screen (0-based), or -1 outside "Your feedback". */
+  const part = isFeedbackPart(step) ? FEEDBACK_PARTS.indexOf(step) : -1;
 
   const fixed = demo ? DEMO_MIN : STUDY_MIN;
+  const feedbackMinutes = (from: number) => FEEDBACK_PARTS.slice(from).reduce((sum, p) => sum + fixed[p], 0);
   const minutes = (id: Shown) =>
-    id === "tutoring" ? tutoringMinutes : id === "feedback" ? 2 * fixed.questionnaire : fixed[id];
+    id === "tutoring" ? tutoringMinutes : id === "feedback" ? feedbackMinutes(0) : fixed[id];
 
   let remaining = 0;
   SHOWN.forEach((id, i) => {
     if (i > current) remaining += minutes(id);
-    else if (i === current) remaining += step === "sus" ? fixed.questionnaire : minutes(id);
+    else if (i === current) remaining += id === "feedback" ? feedbackMinutes(part) : minutes(id);
   });
 
   const summary =
@@ -72,7 +82,7 @@ export default function StudyStepper({
     if (i < current) return "Done";
     if (i === current) {
       if (id === "tutoring" && problem) return `Problem ${problem.number} of ${problem.total}`;
-      if (id === "feedback") return step === "tlx" ? "Part 1 of 2" : "Part 2 of 2";
+      if (id === "feedback") return `Part ${part + 1} of ${FEEDBACK_PARTS.length}`;
     }
     if (id === "tutoring") return `up to ${Math.round(tutoringMinutes)} min`;
     return `~${Math.round(minutes(id))} min`;
@@ -80,9 +90,9 @@ export default function StudyStepper({
 
   const feedbackIndex = SHOWN.indexOf("feedback");
   const partStatus = (j: number): StepStatus =>
-    current > feedbackIndex || (step === "sus" && j === 0)
+    current > feedbackIndex || (current === feedbackIndex && j < part)
       ? "done"
-      : current === feedbackIndex && j === (step === "sus" ? 1 : 0)
+      : current === feedbackIndex && j === part
         ? "current"
         : "upcoming";
 
@@ -90,7 +100,7 @@ export default function StudyStepper({
     id,
     label: LABEL[id],
     meta: meta(i, id),
-    segments: id === "feedback" ? [{ status: partStatus(0) }, { status: partStatus(1) }] : undefined,
+    segments: id === "feedback" ? FEEDBACK_PARTS.map((_, j) => ({ status: partStatus(j) })) : undefined,
   }));
 
   return <StepTrack steps={steps} current={current} summary={summary} compact={compact} />;

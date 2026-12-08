@@ -7,12 +7,18 @@
 import { Router, type Response } from "express";
 import { assignGroup } from "./allocation";
 import { dbReady } from "./db";
-import { Counter, STUDY_STAGES, StudyParticipant, TESTS, TestAnswer, type StudyStage } from "./models";
-import { scoreSus, scoreTlx } from "./questionnaires";
+import { Counter, STUDY_STAGES, StudyParticipant, TAM_POINTS, TESTS, TestAnswer, type StudyStage } from "./models";
+import { scoreSus, scoreTam, scoreTlx, TAM_ITEM_IDS } from "./questionnaires";
 
 export const studyRouter = Router();
 
 const LAST_STAGE = STUDY_STAGES[STUDY_STAGES.length - 1];
+
+// The questionnaires about the tutoring; each kind is also the stage it is answered at.
+const SCORERS = { tlx: scoreTlx, sus: scoreSus, tam: scoreTam } as const;
+type QuestionnaireKind = keyof typeof SCORERS;
+const isQuestionnaireKind = (kind: unknown): kind is QuestionnaireKind =>
+  kind === "tlx" || kind === "sus" || kind === "tam";
 
 studyRouter.post("/study/participants", async (req, res) => {
   if (!requireDb(res)) return;
@@ -194,19 +200,22 @@ studyRouter.post("/study/participants/:participantId/stage", async (req, res) =>
   }
 });
 
-// A questionnaire about the tutoring (NASA-TLX or SUS), answered in full.
-// Only accepted at that questionnaire's stage, and stored once: a repeat
-// (e.g. a retried request) is ignored and the first answers count.
+// A questionnaire about the tutoring (NASA-TLX, SUS or technology
+// acceptance), answered in full. Only accepted at that questionnaire's stage,
+// and stored once: a repeat (e.g. a retried request) is ignored and the first
+// answers count.
 studyRouter.post("/study/participants/:participantId/questionnaire", async (req, res) => {
   if (!requireDb(res)) return;
   const { participantId } = req.params;
-  const { kind, answers, shownAt, answeredAt } = req.body ?? {};
-  const scored = kind === "tlx" ? scoreTlx(answers) : kind === "sus" ? scoreSus(answers) : null;
-  if (!scored || !isEpochMs(shownAt) || !isEpochMs(answeredAt) || answeredAt < shownAt) {
+  const { kind: rawKind, answers, shownAt, answeredAt } = req.body ?? {};
+  const kind: QuestionnaireKind | null = isQuestionnaireKind(rawKind) ? rawKind : null;
+  const scored = kind ? SCORERS[kind](answers) : null;
+  if (!kind || !scored || !isEpochMs(shownAt) || !isEpochMs(answeredAt) || answeredAt < shownAt) {
     res.status(400).json({
       error:
-        "expected { kind: tlx, answers: { mental, physical, temporal, performance, effort, frustration: 0–100 in steps of 5 } } " +
-        "or { kind: sus, answers: ten whole numbers 1–5 }, plus shownAt, answeredAt >= shownAt",
+        "expected { kind: tlx, answers: { mental, physical, temporal, performance, effort, frustration: 0–100 in steps of 5 } }, " +
+        "{ kind: sus, answers: ten whole numbers 1–5 } " +
+        `or { kind: tam, answers: { ${TAM_ITEM_IDS.join(", ")}: whole numbers 1–${TAM_POINTS} } }, plus shownAt, answeredAt >= shownAt`,
     });
     return;
   }
@@ -222,7 +231,7 @@ studyRouter.post("/study/participants/:participantId/questionnaire", async (req,
     const current = await StudyParticipant.findOne({ participantId }, { status: 1, stage: 1, [kind]: 1 }).lean();
     if (!current) {
       res.status(404).json({ error: "unknown study participant" });
-    } else if ((kind === "tlx" ? current.tlx?.answeredAt : current.sus?.answeredAt) !== undefined) {
+    } else if (current[kind]?.answeredAt != null) {
       res.json({ ok: true, duplicate: true });
     } else {
       res.status(409).json({ error: `not at the ${kind} questionnaire (status ${current.status}, stage ${current.stage})` });

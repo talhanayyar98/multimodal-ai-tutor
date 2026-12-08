@@ -1,15 +1,23 @@
 "use client";
 
-// NASA-TLX or SUS about the tutoring, on one page. Every item must be answered
-// (nothing is pre-selected, so a default can't sneak in as an answer); a submit
-// with gaps marks the missing ones and scrolls to the first. Identical for
-// both groups. Wording: lib/studyQuestionnaires.ts; scoring: the backend.
+// One of the three questionnaires about the tutoring, on one page: NASA-TLX,
+// SUS, then technology acceptance (TAM). Every item must be answered (nothing
+// is pre-selected, so a default can't sneak in as an answer); a submit with
+// gaps marks the missing ones and scrolls to the first. Identical for both
+// groups. Wording: lib/studyQuestionnaires.ts; scoring: the backend.
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Marker, Missing, ScaleField, type QuestionState } from "@/components/collect/fields";
 import { ArrowRightIcon, ExitIcon } from "@/components/collect/icons";
 import { postQuestionnaire } from "@/lib/api";
-import { SUS_ITEMS, TLX_SCALES, TLX_STEPS, type TlxScale } from "@/lib/studyQuestionnaires";
+import {
+  SUS_ITEMS,
+  TAM_ITEMS,
+  TAM_POINTS,
+  TLX_SCALES,
+  TLX_STEPS,
+  type TlxScale,
+} from "@/lib/studyQuestionnaires";
 
 /** One NASA-TLX scale: 21 points from 0 to 100, the middle one marked, like the paper form. */
 function TlxField({
@@ -69,7 +77,7 @@ export default function StudyQuestionnaire({
   onDone,
   onEndSession,
 }: {
-  kind: "tlx" | "sus";
+  kind: "tlx" | "sus" | "tam";
   participantId: string;
   /** The answers are stored; save the next step. Throwing shows the error and keeps the answers. */
   onDone: () => Promise<void>;
@@ -77,6 +85,7 @@ export default function StudyQuestionnaire({
 }) {
   const [tlx, setTlx] = useState<Record<string, number>>({});
   const [sus, setSus] = useState<(number | undefined)[]>(() => SUS_ITEMS.map(() => undefined));
+  const [tam, setTam] = useState<Record<string, number>>({});
   const [showMissing, setShowMissing] = useState(false);
   const [jump, setJump] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -84,7 +93,12 @@ export default function StudyQuestionnaire({
   const shownAt = useRef(Date.now());
   const formRef = useRef<HTMLFormElement>(null);
 
-  const answered = kind === "tlx" ? TLX_SCALES.map((s) => tlx[s.key] !== undefined) : sus.map((v) => v !== undefined);
+  const answered =
+    kind === "tlx"
+      ? TLX_SCALES.map((s) => tlx[s.key] !== undefined)
+      : kind === "sus"
+        ? sus.map((v) => v !== undefined)
+        : TAM_ITEMS.map((item) => tam[item.id] !== undefined);
   const firstOpen = answered.indexOf(false);
   const stateOf = (i: number): QuestionState =>
     answered[i] ? "answered" : showMissing ? "missing" : i === firstOpen ? "active" : "idle";
@@ -113,7 +127,9 @@ export default function StudyQuestionnaire({
         participantId,
         kind === "tlx"
           ? { kind, answers: tlx, shownAt: shownAt.current, answeredAt }
-          : { kind, answers: sus as number[], shownAt: shownAt.current, answeredAt },
+          : kind === "sus"
+            ? { kind, answers: sus as number[], shownAt: shownAt.current, answeredAt }
+            : { kind, answers: tam, shownAt: shownAt.current, answeredAt },
       );
       await onDone();
     } catch (err) {
@@ -134,7 +150,7 @@ export default function StudyQuestionnaire({
     >
       {kind === "tlx" ? (
         <>
-          <p className="eyebrow">About the tutoring · 1 of 2</p>
+          <p className="eyebrow">About the tutoring · 1 of 3</p>
           <h2>How demanding was it?</h2>
           <p className="lead">
             Think about the problems you just solved with the AI tutor (not the quiz). For each of
@@ -155,9 +171,9 @@ export default function StudyQuestionnaire({
             />
           ))}
         </>
-      ) : (
+      ) : kind === "sus" ? (
         <>
-          <p className="eyebrow">About the tutoring · 2 of 2</p>
+          <p className="eyebrow">About the tutoring · 2 of 3</p>
           <h2>What did you think of the AI tutor?</h2>
           <p className="lead">
             Ten statements about the AI tutor you just used. For each one, pick how much you agree.
@@ -174,6 +190,31 @@ export default function StudyQuestionnaire({
               cumulative={false}
               value={sus[i]}
               onChange={(v) => setSus((s) => s.map((old, j) => (j === i ? v : old)))}
+              state={stateOf(i)}
+            />
+          ))}
+        </>
+      ) : (
+        <>
+          <p className="eyebrow">About the tutoring · 3 of 3</p>
+          <h2>Last questions about the AI tutor</h2>
+          <p className="lead">
+            {TAM_ITEMS.length} statements about the AI tutor and about using it for maths. For each
+            one, pick how much you agree, from 1 (strongly disagree) to {TAM_POINTS} (strongly
+            agree). Go with your first impression.
+          </p>
+          {TAM_ITEMS.map((item, i) => (
+            <ScaleField
+              key={item.id}
+              n={i + 1}
+              name={`tam-${item.id}`}
+              legend={item.text}
+              low="Strongly disagree"
+              high="Strongly agree"
+              points={TAM_POINTS}
+              cumulative={false}
+              value={tam[item.id]}
+              onChange={(v) => setTam((t) => ({ ...t, [item.id]: v }))}
               state={stateOf(i)}
             />
           ))}

@@ -48,7 +48,7 @@ export default function StudyConsent({
         This session is part of an MSc thesis at the University of Jyväskylä. You will take a short
         quiz, then solve {problems} short maths and logic problems (at most{" "}
         {tutoringMinutes} minutes) with an AI tutor that you can chat with and ask for hints,
-        answer two short questionnaires about the tutor, and take a second short quiz. In total
+        answer three short questionnaires about the tutor, and take a second short quiz. In total
         about {totalMinutes} minutes. The study compares different versions of the tutor; which one you get is
         decided at random.
       </p>

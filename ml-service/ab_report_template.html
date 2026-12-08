@@ -278,7 +278,7 @@ function notes() {
   return list.length ? h("section", "card", h("h2", "", "Good to know"), h("ul", "sub", ...list.map((t) => h("li", "", t)))) : "";
 }
 
-const STAGE = { consent: "consent", pretest: "pre-test", camera: "camera check", tutoring: "tutoring", tlx: "NASA-TLX", sus: "SUS", posttest: "post-test" };
+const STAGE = { consent: "consent", pretest: "pre-test", camera: "camera check", tutoring: "tutoring", tlx: "NASA-TLX", sus: "SUS", tam: "acceptance (TAM)", posttest: "post-test" };
 const STATUS = { "in-progress": "In progress", "ended-early": "Ended early" };
 const WORDS = { "face-ok": "on", "all-done": "all done", "time-up": "time up", "ended-early": "ended early" };
 

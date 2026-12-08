@@ -845,13 +845,14 @@ textarea.text-input {
   box-shadow: 0 6px 14px -6px color-mix(in srgb, var(--primary-2) 70%, transparent);
 }
 
+/* --points: how many steps (5 by default, 7 on the technology acceptance questionnaire). */
 .scale {
-  max-width: 440px;
+  max-width: calc(88px * var(--points, 5));
 }
 
 .scale-steps {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--points, 5), minmax(0, 1fr));
   gap: 5px;
 }
 

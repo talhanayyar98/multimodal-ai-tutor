@@ -50,7 +50,7 @@ PLACEHOLDER = "__REPORT_DATA__"
 GROUPS = ["adaptive", "control"]  # shown as Group A and Group B, like the /study header
 TEST_ITEMS = 8  # questions per test form
 STUDY_PROBLEMS = 12  # tutoring problems
-STAGES = ["consent", "pretest", "camera", "tutoring", "tlx", "sus", "posttest"]
+STAGES = ["consent", "pretest", "camera", "tutoring", "tlx", "sus", "tam", "posttest"]
 TLX_SCALES = ["mental", "physical", "temporal", "performance", "effort", "frustration"]
 
 # The group comparisons get tests only from this many completed participants per group.
@@ -454,7 +454,7 @@ def demo_raw(seed: int = 7) -> dict:
                 note = "time-up" if time_up else "all-done"
             progress.append({"stage": s, "at": clock, **({"note": note} if note else {})})
             tutoring_min = 20 if time_up else float(rng.uniform(11, 19.5))
-            clock += timedelta(minutes={"consent": 2, "pretest": 6, "camera": 1, "tutoring": tutoring_min, "tlx": 2, "sus": 2}.get(s, 6))
+            clock += timedelta(minutes={"consent": 2, "pretest": 6, "camera": 1, "tutoring": tutoring_min, "tlx": 2, "sus": 2, "tam": 2}.get(s, 6))
         p = {
             "participantId": pid, "seq": seq, "isTest": False, "abGroup": group, "testOrder": order,
             "status": status, "stage": stage, "progress": progress, "createdAt": joined,
