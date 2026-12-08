@@ -69,3 +69,89 @@ export const SUS_ITEMS: readonly string[] = [
   "I felt very confident using the AI tutor.",
   "I needed to learn a lot of things before I could get going with the AI tutor.",
 ];
+
+// ---------- Technology acceptance (extended TAM) ----------
+// The third questionnaire, after the SUS and before the post-test. Core TAM
+// items adapted from Davis (1989), Venkatesh & Davis (2000) and Venkatesh et
+// al. (2003): "the system" → "the AI tutor", "my job" → learning or solving
+// maths problems. Intention assumes hypothetical access, since participants
+// can't use the tutor after the session. Two common ease-of-use items are
+// left out: "easy to use" repeats SUS item 3, and "does not require a lot of
+// mental effort" overlaps NASA-TLX mental demand. Perceived adaptivity is new
+// (a manipulation check: the adaptive group should score higher).
+// UTAUT mapping (Shenoy & Saarela, 2026): performance expectancy = pu,
+// effort expectancy = peou, intention = bi.
+// Rated 1–7 (strongly disagree … strongly agree), none reverse-scored; the
+// backend stores each answer and the mean per construct.
+// Still to come, once their source items are in: trust (Choi et al., 2023)
+// and perceived privacy risk (Zhang et al., 2025).
+
+/** Must match TAM_CONSTRUCTS in backend/src/models.ts: same keys, item ids and order. */
+export type TamConstructKey = "pu" | "peou" | "bi" | "adapt";
+
+export interface TamItem {
+  id: string;
+  text: string;
+}
+
+export interface TamConstruct {
+  key: TamConstructKey;
+  name: string;
+  items: readonly TamItem[];
+}
+
+export const TAM_CONSTRUCTS: readonly TamConstruct[] = [
+  {
+    key: "pu",
+    name: "Perceived usefulness",
+    items: [
+      // "Using the system would improve my job performance." (Davis, 1989)
+      { id: "PU1", text: "Using the AI tutor would improve my performance in solving maths problems." },
+      // "Using the system in my job would enable me to accomplish tasks more quickly." (Davis, 1989)
+      { id: "PU2", text: "Using the AI tutor would help me solve maths problems more quickly." },
+      // "Using the system would enhance my effectiveness on the job." (Davis, 1989)
+      { id: "PU3", text: "Using the AI tutor would enhance my effectiveness when studying maths." },
+      // "I find the system to be useful in my job." (Venkatesh & Davis, 2000)
+      { id: "PU4", text: "I find the AI tutor useful for learning maths." },
+    ],
+  },
+  {
+    key: "peou",
+    name: "Perceived ease of use",
+    items: [
+      // "My interaction with the system is clear and understandable." (Venkatesh & Davis, 2000)
+      { id: "PEOU1", text: "My interaction with the AI tutor was clear and understandable." },
+      // "I find it easy to get the system to do what I want it to do." (Venkatesh & Davis, 2000)
+      { id: "PEOU2", text: "I found it easy to get the AI tutor to do what I wanted it to do." },
+      // "It would be easy for me to become skillful at using the system." (Davis, 1989)
+      { id: "PEOU3", text: "It would be easy for me to become skilful at using the AI tutor." },
+    ],
+  },
+  {
+    key: "bi",
+    name: "Behavioural intention",
+    items: [
+      // "Assuming I have access to the system, I intend to use it." (Venkatesh & Davis, 2000)
+      { id: "BI1", text: "Assuming I had access to the AI tutor, I would intend to use it." },
+      // "Given that I have access to the system, I predict that I would use it." (Venkatesh & Davis, 2000)
+      { id: "BI2", text: "Given access to the AI tutor, I predict that I would use it." },
+      // "I plan to use the system in the next <n> months." (Venkatesh et al., 2003)
+      { id: "BI3", text: "If the AI tutor were available, I would plan to use it in the next few months." },
+    ],
+  },
+  {
+    key: "adapt",
+    name: "Perceived adaptivity",
+    items: [
+      { id: "AD1", text: "The AI tutor noticed when I was struggling." },
+      { id: "AD2", text: "The AI tutor's help matched how I was feeling at the time." },
+      { id: "AD3", text: "The AI tutor adjusted its support to my needs during the session." },
+    ],
+  },
+];
+
+/** Every item in the order shown: grouped by construct, the same for every participant. */
+export const TAM_ITEMS: readonly TamItem[] = TAM_CONSTRUCTS.flatMap((c) => c.items);
+
+/** Points on the agreement scale. */
+export const TAM_POINTS = 7;

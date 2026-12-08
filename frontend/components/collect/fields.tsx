@@ -5,7 +5,7 @@
 // the first open question is highlighted, and unanswered ones turn red after a
 // "Next" click so it's obvious what is still missing.
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { CheckIcon } from "./icons";
 
 export type QuestionState = "idle" | "active" | "answered" | "missing";
@@ -106,7 +106,7 @@ export function ChoiceField<T extends string | number>({
   );
 }
 
-/** A 1–5 rating shown as a segmented meter with labelled endpoints. */
+/** A 1–5 rating (or 1–`points`) shown as a segmented meter with labelled endpoints. */
 export function ScaleField({
   name,
   legend,
@@ -117,6 +117,7 @@ export function ScaleField({
   n,
   state = "idle",
   cumulative = true,
+  points = 5,
 }: {
   name: string;
   legend: string;
@@ -128,6 +129,8 @@ export function ScaleField({
   state?: QuestionState;
   /** true: a meter that fills up to the choice (amounts). false: only the chosen box lights up (agree/disagree). */
   cumulative?: boolean;
+  /** How many points the scale has (5, or 7 for the technology acceptance questionnaire). */
+  points?: number;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const lit = (k: number, upTo: number | null | undefined) =>
@@ -139,9 +142,13 @@ export function ScaleField({
         <Marker n={n} state={state} />
         {legend}
       </legend>
-      <div className="scale" onMouseLeave={() => setHover(null)}>
+      <div
+        className="scale"
+        style={{ "--points": points } as CSSProperties}
+        onMouseLeave={() => setHover(null)}
+      >
         <div className="scale-steps">
-          {[1, 2, 3, 4, 5].map((k) => (
+          {Array.from({ length: points }, (_, i) => i + 1).map((k) => (
             <label
               key={k}
               className="scale-step"
@@ -155,7 +162,7 @@ export function ScaleField({
                 name={name}
                 checked={value === k}
                 onChange={() => onChange(k)}
-                aria-label={k === 1 ? `1 (${low})` : k === 5 ? `5 (${high})` : String(k)}
+                aria-label={k === 1 ? `1 (${low})` : k === points ? `${points} (${high})` : String(k)}
                 data-testid={`${name}-${k}`}
               />
               {k}
@@ -167,7 +174,7 @@ export function ScaleField({
           <span>{high}</span>
         </div>
       </div>
-      <Missing state={state} text="Please pick a number from 1 to 5." />
+      <Missing state={state} text={`Please pick a number from 1 to ${points}.`} />
     </fieldset>
   );
 }

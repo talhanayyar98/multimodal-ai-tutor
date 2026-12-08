@@ -1,7 +1,8 @@
 "use client";
 
 // A/B study (between-subjects):
-//   consent → pre-test → camera check → tutoring → NASA-TLX → SUS → post-test → done.
+//   consent → pre-test → camera check → tutoring → NASA-TLX → SUS →
+//   technology acceptance (TAM) → post-test → done.
 //
 // The participant gets a code (LRN001…) when they agree; their group and test
 // order are drawn at that moment (balanced blocks of 4, see
@@ -17,9 +18,9 @@
 //   inferred states; the adaptive group still gets the check-in bubbles,
 //   since they are the intervention. The camera check comes right before it,
 //   so the camera keeps running from the check into the tutoring.
-// - NASA-TLX (raw) and SUS about the tutoring (lib/studyQuestionnaires.ts),
-//   right after it: TLX belongs right after the task, and neither rating
-//   should be coloured by how the post-test went.
+// - NASA-TLX (raw), SUS and technology acceptance (extended TAM) about the
+//   tutoring (lib/studyQuestionnaires.ts), right after it: TLX belongs right
+//   after the task, and no rating should be coloured by how the post-test went.
 // Each stage and the final status are stored with the participant, so the
 // analysis can keep only status "completed".
 //
@@ -62,7 +63,7 @@ import type { Features } from "@/lib/features";
 import { DEMO_PROBLEMS, DEMO_TIME_LIMIT_MIN, STUDY_PROBLEMS, STUDY_TIME_LIMIT_MIN } from "@/lib/studyTask";
 import { DEMO_TEST_FORMS, TEST_FORMS } from "@/lib/studyTests";
 
-type Step = "consent" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "posttest" | "done";
+type Step = "consent" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "tam" | "posttest" | "done";
 /** How the tutoring ended: every problem done, time limit reached, or "End session". */
 type TutoringEnd = "all-done" | "time-up" | "ended-early";
 
@@ -97,6 +98,7 @@ const WHERE: Partial<Record<Step, string>> = {
   pretest: "You're in the first quiz.",
   tlx: "You're on the feedback questions.",
   sus: "You're on the feedback questions.",
+  tam: "You're on the feedback questions.",
   posttest: "You're in the last quiz, the final step.",
 };
 
@@ -282,6 +284,12 @@ export default function StudyPage() {
 
   async function handleSusDone() {
     if (!participantId) return;
+    await setStudyStage(participantId, "tam");
+    setStep("tam");
+  }
+
+  async function handleTamDone() {
+    if (!participantId) return;
     await setStudyStage(participantId, "posttest");
     setStep("posttest");
   }
@@ -451,12 +459,12 @@ export default function StudyPage() {
         />
       )}
 
-      {(step === "tlx" || step === "sus") && participantId && (
+      {(step === "tlx" || step === "sus" || step === "tam") && participantId && (
         <StudyQuestionnaire
           key={step}
           kind={step}
           participantId={participantId}
-          onDone={step === "tlx" ? handleTlxDone : handleSusDone}
+          onDone={step === "tlx" ? handleTlxDone : step === "sus" ? handleSusDone : handleTamDone}
           onEndSession={askToEnd}
         />
       )}

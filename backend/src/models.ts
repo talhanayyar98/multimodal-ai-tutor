@@ -184,13 +184,27 @@ const ExerciseEventSchema = new Schema({
 // Must match StudyStage in frontend/lib/api.ts.
 // The questionnaires come right after the tutoring, so they rate it while it
 // is fresh and before the post-test can colour the ratings.
-export const STUDY_STAGES = ["consent", "pretest", "camera", "tutoring", "tlx", "sus", "posttest"] as const;
+export const STUDY_STAGES = ["consent", "pretest", "camera", "tutoring", "tlx", "sus", "tam", "posttest"] as const;
 export type StudyStage = (typeof STUDY_STAGES)[number];
 
 // NASA-TLX, raw (unweighted) version: six 0–100 scales in steps of 5.
 // `performance` runs from 0 = perfect to 100 = failure, like the original.
 export const TLX_SCALES = ["mental", "physical", "temporal", "performance", "effort", "frustration"] as const;
 export const SUS_ITEM_COUNT = 10;
+
+// Technology acceptance questionnaire (extended TAM): the item ids of each
+// construct, in the order shown. Every item is rated 1–7 (strongly disagree …
+// strongly agree) and none is reverse-scored. Wording and sources:
+// frontend/lib/studyQuestionnaires.ts (TAM_CONSTRUCTS there must match).
+// pu = perceived usefulness, peou = perceived ease of use, bi = behavioural
+// intention, adapt = perceived adaptivity (manipulation check).
+export const TAM_CONSTRUCTS = {
+  pu: ["PU1", "PU2", "PU3", "PU4"],
+  peou: ["PEOU1", "PEOU2", "PEOU3"],
+  bi: ["BI1", "BI2", "BI3"],
+  adapt: ["AD1", "AD2", "AD3"],
+} as const;
+export const TAM_POINTS = 7;
 
 // Pre-/post-test forms (frontend/lib/studyTests.ts): "AB" = form A before the
 // tutoring and form B after it, "BA" the reverse. Balanced within each group
@@ -235,6 +249,14 @@ const StudyParticipantSchema = new Schema({
   },
   // sus.items = the ten 1–5 answers in item order; sus.score = standard SUS 0–100.
   sus: { items: { type: [Number], default: undefined }, score: Number, shownAt: Number, answeredAt: Number },
+  // tam.items = each 1–7 answer by item id (PU1 …); tam.scores = the mean of
+  // each construct's items (pu, peou, bi, adapt), 1–7, higher = more of it.
+  tam: {
+    items: { type: Map, of: Number, default: undefined },
+    scores: { type: Map, of: Number, default: undefined },
+    shownAt: Number,
+    answeredAt: Number,
+  },
   status: { type: String, enum: STUDY_STATUSES, default: "in-progress" },
   // The furthest stage reached, and when each stage was reached (where people drop out).
   stage: { type: String, enum: STUDY_STAGES, default: "consent" },
