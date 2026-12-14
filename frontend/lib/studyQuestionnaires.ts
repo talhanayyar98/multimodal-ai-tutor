@@ -145,13 +145,27 @@ export const SUS_ITEMS: readonly string[] = [
 // (a manipulation check: the adaptive group should score higher).
 // UTAUT mapping (Shenoy & Saarela, 2026): performance expectancy = pu,
 // effort expectancy = peou, intention = bi.
-// Rated 1–7 (strongly disagree … strongly agree), none reverse-scored; the
-// backend stores each answer and the mean per construct.
-// Still to come, once their source items are in: trust (Choi et al., 2023)
-// and perceived privacy risk (Zhang et al., 2025).
+// Two more constructs, because the tutor uses a webcam:
+// - Perceived trust: 3 of the 4 items of Choi, Jang & Kim (2023, IJHCI
+//   39(4), 910–922; from Choi & Ji, 2015 and Nikou & Economides, 2017),
+//   "EAIT" → "the AI tutor", "decision" → "help". Left out: "decisions from
+//   EAIT are fair" (the tutor makes no decisions about the learner, and the
+//   control group gets no check-ins, so "fair" has no clear referent).
+// - Perceived privacy risk: the 3 items of Zhang, Hu, Wu, Kamran & Wang
+//   (2025, Educ Inf Technol 30(2), 2645–2672; from Zhang, T. et al., 2019
+//   and Kyriakidis et al., 2015). Zhang et al. print them only in Chinese
+//   (Table 7), so the English below is our translation of the stem "我担心……"
+//   (I worry that …) plus each item, with "AI tools" → "the AI tutor",
+//   "authorization" → "permission", "other entities" → "others", and "for
+//   example through the webcam" added to PPR1 so the risk is the one this
+//   tutor actually poses. Higher = more worried (a negative construct; its
+//   items are not reverse-scored, the construct just points the other way).
+// Rated 1–7 (strongly disagree … strongly agree; the trust and privacy
+// sources used 5 points, 7 keeps one scale on the page), none reverse-scored;
+// the backend stores each answer and the mean per construct.
 
 /** Must match TAM_CONSTRUCTS in backend/src/models.ts: same keys, item ids and order. */
-export type TamConstructKey = "pu" | "peou" | "bi" | "adapt";
+export type TamConstructKey = "pu" | "peou" | "bi" | "adapt" | "trust" | "privacy";
 
 export interface TamItem {
   id: string;
@@ -242,6 +256,42 @@ export const TAM_CONSTRUCTS: readonly TamConstruct[] = [
       {
         id: "AD3",
         text: "The AI tutor adjusted its support to my needs during the session.",
+      },
+    ],
+  },
+  {
+    key: "trust",
+    name: "Perceived trust",
+    items: [
+      // PT1 "I think that EAIT can provide a reliable decision." (Choi et al., 2023)
+      { id: "TR1", text: "I think that the AI tutor can provide reliable help." },
+      // PT3 "I feel that EAIT is dependable." (Choi et al., 2023)
+      { id: "TR2", text: "I feel that the AI tutor is dependable." },
+      // PT4 "Overall, I can trust EAIT" (Choi et al., 2023)
+      { id: "TR3", text: "Overall, I can trust the AI tutor." },
+    ],
+  },
+  {
+    key: "privacy",
+    name: "Perceived privacy risk",
+    items: [
+      // PPR1 "我担心……人工智能工具会收集我太多的个人信息。" (Zhang et al., 2025)
+      // = I worry that AI tools will collect too much of my personal information.
+      {
+        id: "PPR1",
+        text: "I worry that the AI tutor collects too much personal information about me, for example through the webcam.",
+      },
+      // PPR2 "……人工智能工具会在未经我授权的情况下将我的个人信息用于其他目的。"
+      // = … AI tools will use my personal information for other purposes without my authorization.
+      {
+        id: "PPR2",
+        text: "I worry that the AI tutor could use my personal information for other purposes without my permission.",
+      },
+      // PPR3 "……人工智能工具会在未经我授权的情况下与其他实体共享我的个人信息。"
+      // = … AI tools will share my personal information with other entities without my authorization.
+      {
+        id: "PPR3",
+        text: "I worry that the AI tutor could share my personal information with others without my permission.",
       },
     ],
   },

@@ -230,7 +230,7 @@ analysis with `{ synthetic: { $ne: true } }` on `participants`.
 | `POST /api/session` (backend) | new session → `{ sessionId, abGroup, mode, persisted }`. Body `{}`: demo session (main page, random group). `{ mode: "study", participantId }`: the study participant's fixed group (404 unknown participant, 409 once they finished, 503 without MongoDB). `{ mode: "pilot", participantId }`: pilot session (always `control`) |
 | `POST /api/study/participants` | `{ consent: true, isTest? }` → `{ participantId, testForms: { pre, post } }` (LRN001…, ST001… for test runs); draws the participant's group and test order once (503 without MongoDB) |
 | `POST /api/study/participants/:id/stage` | `{ stage: consent\|anxiety\|pretest\|camera\|tutoring\|tlx\|sus\|tam\|posttest, note? }` → records reaching a later stage (same stage again is a no-op; going back or after finishing → 409) |
-| `POST /api/study/participants/:id/questionnaire` | `{ kind: "anxiety", answers: { AL1, …, AL4 } }` (1–7) or `{ kind: "tlx", answers: { mental, physical, temporal, performance, effort, frustration } }` (0–100, steps of 5) or `{ kind: "sus", answers: [ten 1–5] }` or `{ kind: "tam", answers: { PU1, …, AD3 } }` (1–7), plus `shownAt`, `answeredAt` → scored and stored once (only at that questionnaire's stage) |
+| `POST /api/study/participants/:id/questionnaire` | `{ kind: "anxiety", answers: { AL1, …, AL4 } }` (1–7) or `{ kind: "tlx", answers: { mental, physical, temporal, performance, effort, frustration } }` (0–100, steps of 5) or `{ kind: "sus", answers: [ten 1–5] }` or `{ kind: "tam", answers: { PU1, …, PPR3 } }` (1–7), plus `shownAt`, `answeredAt` → scored and stored once (only at that questionnaire's stage) |
 | `POST /api/study/participants/:id/test-answers` | `{ test: pre\|post, itemId, position, answer, dontKnow, correct, skill, mirrors, shownAt, answeredAt }` → one quiz answer (only at that test's stage, only items of the participant's form; a repeat of the same item is ignored) |
 | `POST /api/study/participants/:id/finish` | `{ status: completed\|ended-early }` → final status (`completed` only from the last stage; 409 once finished) |
 | `POST /api/participants`      | `{ consent, intake, environment, settings, isTest }` → `{ participantId, blockOrder }` |
@@ -349,7 +349,7 @@ What the study page does:
     (Finstad 2006; Bangor et al. 2008). Stored as `sus`: the ten answers and
     the standard 0–100 `score` (odd items answer − 1, even items 5 − answer,
     sum × 2.5).
-  - **Technology acceptance (extended TAM):** 13 statements rated 1 = strongly
+  - **Technology acceptance (extended TAM):** 19 statements rated 1 = strongly
     disagree … 7 = strongly agree, grouped by construct, the same order for
     everyone. Perceived usefulness (PU1–4), ease of use (PEOU1–3) and
     intention (BI1–3) are adapted from Davis (1989), Venkatesh & Davis (2000)
@@ -357,9 +357,14 @@ What the study page does:
     manipulation check. These map onto UTAUT's performance expectancy, effort
     expectancy and intention (Shenoy & Saarela 2026). "Easy to use" is left out
     (it repeats SUS item 3), and so is "little mental effort" (it overlaps
-    TLX mental demand). Stored as `tam`: `items` (each answer by id) and
-    `scores` (the mean per construct: `pu`, `peou`, `bi`, `adapt`, 1–7).
-    Trust and perceived privacy risk follow once their source items are in.
+    TLX mental demand). Because the tutor uses a webcam, two more constructs
+    follow: perceived trust (TR1–3, 3 of the 4 items of Choi, Jang & Kim
+    2023; "decisions … are fair" left out) and perceived privacy risk
+    (PPR1–3, Zhang et al. 2025, translated from the Chinese they print, with
+    "for example through the webcam" added to PPR1; higher = more worried).
+    Stored as `tam`: `items` (each answer by id) and `scores` (the mean per
+    construct: `pu`, `peou`, `bi`, `adapt`, `trust`, `privacy`, 1–7). Test
+    runs from before 2026-12-14 have only the first four.
   Each is stored once (a retried submit doesn't overwrite it), with the time
   it was shown and answered.
 - **Progress:** each participant has a `status` (`in-progress` → `completed`

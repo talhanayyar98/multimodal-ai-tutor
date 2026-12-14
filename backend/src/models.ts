@@ -214,12 +214,16 @@ export const ANXIETY_POINTS = 7;
 // strongly agree) and none is reverse-scored. Wording and sources:
 // frontend/lib/studyQuestionnaires.ts (TAM_CONSTRUCTS there must match).
 // pu = perceived usefulness, peou = perceived ease of use, bi = behavioural
-// intention, adapt = perceived adaptivity (manipulation check).
+// intention, adapt = perceived adaptivity (manipulation check), trust =
+// perceived trust (Choi et al. 2023), privacy = perceived privacy risk (Zhang
+// et al. 2025; higher = more worried).
 export const TAM_CONSTRUCTS = {
   pu: ["PU1", "PU2", "PU3", "PU4"],
   peou: ["PEOU1", "PEOU2", "PEOU3"],
   bi: ["BI1", "BI2", "BI3"],
   adapt: ["AD1", "AD2", "AD3"],
+  trust: ["TR1", "TR2", "TR3"],
+  privacy: ["PPR1", "PPR2", "PPR3"],
 } as const;
 export const TAM_POINTS = 7;
 
@@ -275,7 +279,9 @@ const StudyParticipantSchema = new Schema({
   // sus.items = the ten 1–5 answers in item order; sus.score = standard SUS 0–100.
   sus: { items: { type: [Number], default: undefined }, score: Number, shownAt: Number, answeredAt: Number },
   // tam.items = each 1–7 answer by item id (PU1 …); tam.scores = the mean of
-  // each construct's items (pu, peou, bi, adapt), 1–7, higher = more of it.
+  // each construct's items (pu, peou, bi, adapt, trust, privacy), 1–7,
+  // higher = more of it (for privacy: more worried). Test runs from before
+  // 2026-12-14 have only the first four.
   tam: {
     items: { type: Map, of: Number, default: undefined },
     scores: { type: Map, of: Number, default: undefined },
