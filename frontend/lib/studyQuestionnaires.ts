@@ -304,3 +304,41 @@ export const TAM_ITEMS: readonly TamItem[] = TAM_CONSTRUCTS.flatMap(
 
 /** Points on the agreement scale. */
 export const TAM_POINTS = 7;
+
+// ---------- Open-ended questions ----------
+// The last "Your feedback" page, after the rating scales and before the
+// post-test: three optional free-text questions, the same for both groups
+// (none mentions the check-ins, which only the adaptive group gets). They
+// give the scales' "why", as Choi et al. (2023, p. 919) recommend adding
+// open-ended questions to TAM studies; the webcam question pairs with the
+// privacy-risk items. Stored as written (trimmed), empty ones left out.
+
+export type OpenQuestionId = "helped" | "annoying" | "webcam";
+
+export interface OpenQuestion {
+  /** Must match OPEN_QUESTIONS in backend/src/models.ts: same ids, same order. */
+  id: OpenQuestionId;
+  text: string;
+  placeholder: string;
+}
+
+export const OPEN_QUESTIONS: readonly OpenQuestion[] = [
+  {
+    id: "helped",
+    text: "What, if anything, helped you most while working with the AI tutor?",
+    placeholder: "e.g. a hint, the chat, how it explained things",
+  },
+  {
+    id: "annoying",
+    text: "What, if anything, was annoying, confusing or missing?",
+    placeholder: "Anything that got in your way",
+  },
+  {
+    id: "webcam",
+    text: "How did you feel about the webcam being on while you worked?",
+    placeholder: "e.g. didn't notice it, felt watched, didn't mind",
+  },
+];
+
+/** Longest answer stored per question (the backend cuts anything longer). */
+export const OPEN_MAX_CHARS = 1000;

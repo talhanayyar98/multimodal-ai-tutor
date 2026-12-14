@@ -11,16 +11,17 @@ export type StudyStep =
   | "tlx"
   | "sus"
   | "tam"
+  | "comments"
   | "posttest"
   | "done";
 
 // What the participant sees: the AI-anxiety questions are their own step,
-// "About you"; the three questionnaires after the tutoring are one step, "Your feedback".
+// "About you"; the four questionnaire pages after the tutoring are one step, "Your feedback".
 const SHOWN = ["consent", "anxiety", "pretest", "camera", "tutoring", "feedback", "posttest"] as const;
 type Shown = (typeof SHOWN)[number];
 
 /** The questionnaires inside "Your feedback", in order. */
-const FEEDBACK_PARTS = ["tlx", "sus", "tam"] as const;
+const FEEDBACK_PARTS = ["tlx", "sus", "tam", "comments"] as const;
 type FeedbackPart = (typeof FEEDBACK_PARTS)[number];
 
 const LABEL: Record<Shown, string> = {
@@ -36,8 +37,8 @@ const LABEL: Record<Shown, string> = {
 // Rough minutes per step, only for the "about N min left" estimate. The
 // tutoring's share is its time limit: an upper bound, not a countdown.
 type Fixed = Record<Exclude<Shown, "tutoring" | "feedback"> | FeedbackPart, number>;
-const STUDY_MIN: Fixed = { consent: 2, anxiety: 1, pretest: 6, camera: 1, tlx: 2, sus: 2, tam: 3, posttest: 6 };
-const DEMO_MIN: Fixed = { consent: 0.5, anxiety: 0.5, pretest: 1, camera: 0.5, tlx: 1, sus: 1, tam: 1.5, posttest: 1 };
+const STUDY_MIN: Fixed = { consent: 2, anxiety: 1, pretest: 6, camera: 1, tlx: 2, sus: 2, tam: 3, comments: 2, posttest: 6 };
+const DEMO_MIN: Fixed = { consent: 0.5, anxiety: 0.5, pretest: 1, camera: 0.5, tlx: 1, sus: 1, tam: 1.5, comments: 1, posttest: 1 };
 
 const isFeedbackPart = (step: StudyStep): step is FeedbackPart => (FEEDBACK_PARTS as readonly string[]).includes(step);
 

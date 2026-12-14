@@ -221,6 +221,7 @@ export type StudyStage =
   | "tlx"
   | "sus"
   | "tam"
+  | "comments"
   | "posttest";
 
 export type QuestionnaireBody =
@@ -229,7 +230,9 @@ export type QuestionnaireBody =
   | { kind: "tlx"; answers: Record<string, number>; shownAt: number; answeredAt: number }
   | { kind: "sus"; answers: number[]; shownAt: number; answeredAt: number }
   /** Technology acceptance: item id (PU1 …) → 1–7. */
-  | { kind: "tam"; answers: Record<string, number>; shownAt: number; answeredAt: number };
+  | { kind: "tam"; answers: Record<string, number>; shownAt: number; answeredAt: number }
+  /** Open-ended, all optional: question id (helped …) → text; empty ones may be left out. */
+  | { kind: "comments"; answers: Record<string, string>; shownAt: number; answeredAt: number };
 
 /** A questionnaire, answered in full (scored by the backend; stored once). */
 export async function postQuestionnaire(participantId: string, body: QuestionnaireBody): Promise<void> {

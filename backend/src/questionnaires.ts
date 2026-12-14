@@ -1,7 +1,35 @@
 // Validation and scoring of the study's questionnaires (wording and order:
 // frontend/lib/studyQuestionnaires.ts). Scores are computed here, not in the
 // page, so every stored score follows the same rules.
-import { ANXIETY_ITEMS, ANXIETY_POINTS, SUS_ITEM_COUNT, TAM_CONSTRUCTS, TAM_POINTS, TLX_SCALES } from "./models";
+import {
+  ANXIETY_ITEMS,
+  ANXIETY_POINTS,
+  OPEN_MAX_CHARS,
+  OPEN_QUESTIONS,
+  SUS_ITEM_COUNT,
+  TAM_CONSTRUCTS,
+  TAM_POINTS,
+  TLX_SCALES,
+} from "./models";
+
+export type OpenQuestion = (typeof OPEN_QUESTIONS)[number];
+
+/**
+ * Open-ended questions: an object whose keys are question ids (helped, …)
+ * and whose values are strings, all optional. Answers are trimmed and cut to
+ * OPEN_MAX_CHARS; empty ones are left out. Returns null for an unknown key, a
+ * non-string value or a non-object.
+ */
+export function readComments(raw: unknown): Partial<Record<OpenQuestion, string>> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const out: Partial<Record<OpenQuestion, string>> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!(OPEN_QUESTIONS as readonly string[]).includes(key) || typeof value !== "string") return null;
+    const text = value.trim().slice(0, OPEN_MAX_CHARS);
+    if (text) out[key as OpenQuestion] = text;
+  }
+  return out;
+}
 
 /**
  * AI learning anxiety: an answer for every item id (AL1 …) and nothing else,

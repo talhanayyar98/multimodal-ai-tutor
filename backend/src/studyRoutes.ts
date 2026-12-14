@@ -11,6 +11,8 @@ import {
   ANXIETY_ITEMS,
   ANXIETY_POINTS,
   Counter,
+  OPEN_MAX_CHARS,
+  OPEN_QUESTIONS,
   STUDY_STAGES,
   StudyParticipant,
   TAM_POINTS,
@@ -18,15 +20,22 @@ import {
   TestAnswer,
   type StudyStage,
 } from "./models";
-import { scoreAnxiety, scoreSus, scoreTam, scoreTlx, TAM_ITEM_IDS } from "./questionnaires";
+import { readComments, scoreAnxiety, scoreSus, scoreTam, scoreTlx, TAM_ITEM_IDS } from "./questionnaires";
 
 export const studyRouter = Router();
 
 const LAST_STAGE = STUDY_STAGES[STUDY_STAGES.length - 1];
 
 // The questionnaires: AI learning anxiety before the session, the rest about
-// the tutoring. Each kind is also the stage it is answered at.
-const SCORERS = { anxiety: scoreAnxiety, tlx: scoreTlx, sus: scoreSus, tam: scoreTam } as const;
+// the tutoring (the open-ended "comments" last). Each kind is also the stage
+// it is answered at.
+const SCORERS = {
+  anxiety: scoreAnxiety,
+  tlx: scoreTlx,
+  sus: scoreSus,
+  tam: scoreTam,
+  comments: readComments,
+} as const;
 type QuestionnaireKind = keyof typeof SCORERS;
 const isQuestionnaireKind = (kind: unknown): kind is QuestionnaireKind =>
   typeof kind === "string" && Object.hasOwn(SCORERS, kind);
@@ -211,8 +220,9 @@ studyRouter.post("/study/participants/:participantId/stage", async (req, res) =>
   }
 });
 
-// A questionnaire (AI learning anxiety before the session; NASA-TLX, SUS or
-// technology acceptance after the tutoring), answered in full. Only accepted at that questionnaire's stage,
+// A questionnaire (AI learning anxiety before the session; NASA-TLX, SUS,
+// technology acceptance or the open-ended comments after the tutoring),
+// answered in full (the comments may all be empty). Only accepted at that questionnaire's stage,
 // and stored once: a repeat (e.g. a retried request) is ignored and the first
 // answers count.
 studyRouter.post("/study/participants/:participantId/questionnaire", async (req, res) => {
@@ -226,8 +236,10 @@ studyRouter.post("/study/participants/:participantId/questionnaire", async (req,
       error:
         `expected { kind: anxiety, answers: { ${ANXIETY_ITEMS.join(", ")}: whole numbers 1–${ANXIETY_POINTS} } }, ` +
         "{ kind: tlx, answers: { mental, physical, temporal, performance, effort, frustration: 0–100 in steps of 5 } }, " +
-        "{ kind: sus, answers: ten whole numbers 1–5 } " +
-        `or { kind: tam, answers: { ${TAM_ITEM_IDS.join(", ")}: whole numbers 1–${TAM_POINTS} } }, plus shownAt, answeredAt >= shownAt`,
+        "{ kind: sus, answers: ten whole numbers 1–5 }, " +
+        `{ kind: tam, answers: { ${TAM_ITEM_IDS.join(", ")}: whole numbers 1–${TAM_POINTS} } } ` +
+        `or { kind: comments, answers: { ${OPEN_QUESTIONS.join(", ")}: optional text, at most ${OPEN_MAX_CHARS} characters } }, ` +
+        "plus shownAt, answeredAt >= shownAt",
     });
     return;
   }

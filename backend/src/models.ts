@@ -194,6 +194,7 @@ export const STUDY_STAGES = [
   "tlx",
   "sus",
   "tam",
+  "comments",
   "posttest",
 ] as const;
 export type StudyStage = (typeof STUDY_STAGES)[number];
@@ -226,6 +227,12 @@ export const TAM_CONSTRUCTS = {
   privacy: ["PPR1", "PPR2", "PPR3"],
 } as const;
 export const TAM_POINTS = 7;
+
+// Open-ended questions after the acceptance scales, all optional: the ids in
+// the order shown. Wording: frontend/lib/studyQuestionnaires.ts (OPEN_QUESTIONS
+// there must match).
+export const OPEN_QUESTIONS = ["helped", "annoying", "webcam"] as const;
+export const OPEN_MAX_CHARS = 1000;
 
 // Pre-/post-test forms (frontend/lib/studyTests.ts): "AB" = form A before the
 // tutoring and form B after it, "BA" the reverse. Balanced within each group
@@ -285,6 +292,15 @@ const StudyParticipantSchema = new Schema({
   tam: {
     items: { type: Map, of: Number, default: undefined },
     scores: { type: Map, of: Number, default: undefined },
+    shownAt: Number,
+    answeredAt: Number,
+  },
+  // The open-ended answers as written (trimmed, at most OPEN_MAX_CHARS); a
+  // question left empty has no field. answeredAt set = the page was submitted.
+  comments: {
+    helped: String,
+    annoying: String,
+    webcam: String,
     shownAt: Number,
     answeredAt: Number,
   },

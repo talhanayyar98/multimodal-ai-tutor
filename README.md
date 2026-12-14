@@ -229,8 +229,8 @@ analysis with `{ synthetic: { $ne: true } }` on `participants`.
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
 | `POST /api/session` (backend) | new session → `{ sessionId, abGroup, mode, persisted }`. Body `{}`: demo session (main page, random group). `{ mode: "study", participantId }`: the study participant's fixed group (404 unknown participant, 409 once they finished, 503 without MongoDB). `{ mode: "pilot", participantId }`: pilot session (always `control`) |
 | `POST /api/study/participants` | `{ consent: true, isTest? }` → `{ participantId, testForms: { pre, post } }` (LRN001…, ST001… for test runs); draws the participant's group and test order once (503 without MongoDB) |
-| `POST /api/study/participants/:id/stage` | `{ stage: consent\|anxiety\|pretest\|camera\|tutoring\|tlx\|sus\|tam\|posttest, note? }` → records reaching a later stage (same stage again is a no-op; going back or after finishing → 409) |
-| `POST /api/study/participants/:id/questionnaire` | `{ kind: "anxiety", answers: { AL1, …, AL4 } }` (1–7) or `{ kind: "tlx", answers: { mental, physical, temporal, performance, effort, frustration } }` (0–100, steps of 5) or `{ kind: "sus", answers: [ten 1–5] }` or `{ kind: "tam", answers: { PU1, …, PPR3 } }` (1–7), plus `shownAt`, `answeredAt` → scored and stored once (only at that questionnaire's stage) |
+| `POST /api/study/participants/:id/stage` | `{ stage: consent\|anxiety\|pretest\|camera\|tutoring\|tlx\|sus\|tam\|comments\|posttest, note? }` → records reaching a later stage (same stage again is a no-op; going back or after finishing → 409) |
+| `POST /api/study/participants/:id/questionnaire` | `{ kind: "anxiety", answers: { AL1, …, AL4 } }` (1–7) or `{ kind: "tlx", answers: { mental, physical, temporal, performance, effort, frustration } }` (0–100, steps of 5) or `{ kind: "sus", answers: [ten 1–5] }` or `{ kind: "tam", answers: { PU1, …, PPR3 } }` (1–7) or `{ kind: "comments", answers: { helped?, annoying?, webcam? } }` (optional text, ≤ 1000 characters each), plus `shownAt`, `answeredAt` → scored and stored once (only at that questionnaire's stage) |
 | `POST /api/study/participants/:id/test-answers` | `{ test: pre\|post, itemId, position, answer, dontKnow, correct, skill, mirrors, shownAt, answeredAt }` → one quiz answer (only at that test's stage, only items of the participant's form; a repeat of the same item is ignored) |
 | `POST /api/study/participants/:id/finish` | `{ status: completed\|ended-early }` → final status (`completed` only from the last stage; 409 once finished) |
 | `POST /api/participants`      | `{ consent, intake, environment, settings, isTest }` → `{ participantId, blockOrder }` |
@@ -271,7 +271,7 @@ Sessions stored before modes existed (no `mode` field) are read as `demo`.
 
 **http://localhost:3000/study** is the participant flow: consent → AI learning
 anxiety → pre-test → camera check → tutoring → NASA-TLX → SUS → technology
-acceptance (TAM) → post-test → done (about 40 minutes). AI learning anxiety
+acceptance (TAM) → open-ended comments → post-test → done (about 40 minutes). AI learning anxiety
 comes first, as a baseline nothing in the session can affect. The camera check
 sits right before the tutoring so the camera keeps running into it; the other
 questionnaires come right after it, so they rate the tutoring while it is
@@ -327,8 +327,9 @@ What the study page does:
   questionnaire) → `ended-early`, with nothing after it.
 - **Questionnaires** (`frontend/lib/studyQuestionnaires.ts`, scored in
   `backend/src/questionnaires.ts`), identical for both groups: AI learning
-  anxiety before the session, the other three about the tutoring. Every item
-  must be answered; nothing is pre-selected.
+  anxiety before the session, the other four pages about the tutoring. Every
+  rating must be answered; nothing is pre-selected. The open-ended questions
+  are optional.
   - **AI learning anxiety** (before the pre-test): 4 statements rated 1 =
     strongly disagree … 7 = strongly agree, as in Kai, Ping & Xiaomin (2026),
     who use 4 items on a 7-point scale but don't print them. The items are
@@ -365,6 +366,11 @@ What the study page does:
     Stored as `tam`: `items` (each answer by id) and `scores` (the mean per
     construct: `pu`, `peou`, `bi`, `adapt`, `trust`, `privacy`, 1–7). Test
     runs from before 2026-12-14 have only the first four.
+  - **Open-ended questions** (last feedback page, all optional, ≤ 1000
+    characters each): what helped most, what was annoying, confusing or
+    missing, and how the webcam felt. The same for both groups (none
+    mentions the check-ins). Stored as `comments` (`helped`, `annoying`,
+    `webcam`, trimmed; empty ones left out), with the time shown and submitted.
   Each is stored once (a retried submit doesn't overwrite it), with the time
   it was shown and answered.
 - **Progress:** each participant has a `status` (`in-progress` → `completed`

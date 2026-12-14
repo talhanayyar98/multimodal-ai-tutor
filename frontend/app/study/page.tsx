@@ -2,7 +2,8 @@
 
 // A/B study (between-subjects):
 //   consent → AI learning anxiety → pre-test → camera check → tutoring →
-//   NASA-TLX → SUS → technology acceptance (TAM) → post-test → done.
+//   NASA-TLX → SUS → technology acceptance (TAM) → open-ended comments →
+//   post-test → done.
 //
 // The participant gets a code (LRN001…) when they agree; their group and test
 // order are drawn at that moment (balanced blocks of 4, see
@@ -21,9 +22,10 @@
 //   inferred states; the adaptive group still gets the check-in bubbles,
 //   since they are the intervention. The camera check comes right before it,
 //   so the camera keeps running from the check into the tutoring.
-// - NASA-TLX (raw), SUS and technology acceptance (extended TAM) about the
-//   tutoring (lib/studyQuestionnaires.ts), right after it: TLX belongs right
-//   after the task, and no rating should be coloured by how the post-test went.
+// - NASA-TLX (raw), SUS, technology acceptance (extended TAM) and three
+//   optional open-ended questions about the tutoring (lib/studyQuestionnaires.ts),
+//   right after it: TLX belongs right after the task, and no rating should be
+//   coloured by how the post-test went.
 // Each stage and the final status are stored with the participant, so the
 // analysis can keep only status "completed".
 //
@@ -66,7 +68,18 @@ import type { Features } from "@/lib/features";
 import { DEMO_PROBLEMS, DEMO_TIME_LIMIT_MIN, STUDY_PROBLEMS, STUDY_TIME_LIMIT_MIN } from "@/lib/studyTask";
 import { DEMO_TEST_FORMS, TEST_FORMS } from "@/lib/studyTests";
 
-type Step = "consent" | "anxiety" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "tam" | "posttest" | "done";
+type Step =
+  | "consent"
+  | "anxiety"
+  | "pretest"
+  | "camera"
+  | "tutoring"
+  | "tlx"
+  | "sus"
+  | "tam"
+  | "comments"
+  | "posttest"
+  | "done";
 /** How the tutoring ended: every problem done, time limit reached, or "End session". */
 type TutoringEnd = "all-done" | "time-up" | "ended-early";
 
@@ -103,6 +116,7 @@ const WHERE: Partial<Record<Step, string>> = {
   tlx: "You're on the feedback questions.",
   sus: "You're on the feedback questions.",
   tam: "You're on the feedback questions.",
+  comments: "You're on the feedback questions.",
   posttest: "You're in the last quiz, the final step.",
 };
 
@@ -301,6 +315,12 @@ export default function StudyPage() {
 
   async function handleTamDone() {
     if (!participantId) return;
+    await setStudyStage(participantId, "comments");
+    setStep("comments");
+  }
+
+  async function handleCommentsDone() {
+    if (!participantId) return;
     await setStudyStage(participantId, "posttest");
     setStep("posttest");
   }
@@ -471,23 +491,26 @@ export default function StudyPage() {
         />
       )}
 
-      {(step === "anxiety" || step === "tlx" || step === "sus" || step === "tam") && participantId && (
-        <StudyQuestionnaire
-          key={step}
-          kind={step}
-          participantId={participantId}
-          onDone={
-            step === "anxiety"
-              ? handleAnxietyDone
-              : step === "tlx"
-                ? handleTlxDone
-                : step === "sus"
-                  ? handleSusDone
-                  : handleTamDone
-          }
-          onEndSession={askToEnd}
-        />
-      )}
+      {(step === "anxiety" || step === "tlx" || step === "sus" || step === "tam" || step === "comments") &&
+        participantId && (
+          <StudyQuestionnaire
+            key={step}
+            kind={step}
+            participantId={participantId}
+            onDone={
+              step === "anxiety"
+                ? handleAnxietyDone
+                : step === "tlx"
+                  ? handleTlxDone
+                  : step === "sus"
+                    ? handleSusDone
+                    : step === "tam"
+                      ? handleTamDone
+                      : handleCommentsDone
+            }
+            onEndSession={askToEnd}
+          />
+        )}
 
       {step === "posttest" && participantId && testForms && (
         <StudyTest

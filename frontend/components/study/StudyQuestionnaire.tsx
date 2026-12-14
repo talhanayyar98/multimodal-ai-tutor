@@ -1,19 +1,22 @@
 "use client";
 
 // One questionnaire on one page: AI learning anxiety before the session, or
-// one of the three about the tutoring (NASA-TLX, SUS, then technology
-// acceptance). Every item must be answered (nothing is pre-selected, so a
-// default can't sneak in as an answer); a submit with gaps marks the missing
-// ones and scrolls to the first. Identical for both groups. Wording:
+// one of the four pages about the tutoring (NASA-TLX, SUS, technology
+// acceptance, then the open-ended comments). On the rating pages every item
+// must be answered (nothing is pre-selected, so a default can't sneak in as
+// an answer); a submit with gaps marks the missing ones and scrolls to the
+// first. The comments are all optional. Identical for both groups. Wording:
 // lib/studyQuestionnaires.ts; scoring: the backend.
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Marker, Missing, ScaleField, type QuestionState } from "@/components/collect/fields";
+import { InputQuestion, Marker, Missing, ScaleField, type QuestionState } from "@/components/collect/fields";
 import { ArrowRightIcon, ExitIcon } from "@/components/collect/icons";
 import { postQuestionnaire } from "@/lib/api";
 import {
   ANXIETY_ITEMS,
   ANXIETY_POINTS,
+  OPEN_MAX_CHARS,
+  OPEN_QUESTIONS,
   SUS_ITEMS,
   TAM_ITEMS,
   TAM_POINTS,
@@ -80,7 +83,7 @@ export default function StudyQuestionnaire({
   onDone,
   onEndSession,
 }: {
-  kind: "anxiety" | "tlx" | "sus" | "tam";
+  kind: "anxiety" | "tlx" | "sus" | "tam" | "comments";
   participantId: string;
   /** The answers are stored; save the next step. Throwing shows the error and keeps the answers. */
   onDone: () => Promise<void>;
@@ -90,6 +93,7 @@ export default function StudyQuestionnaire({
   const [tlx, setTlx] = useState<Record<string, number>>({});
   const [sus, setSus] = useState<(number | undefined)[]>(() => SUS_ITEMS.map(() => undefined));
   const [tam, setTam] = useState<Record<string, number>>({});
+  const [comments, setComments] = useState<Record<string, string>>({});
   const [showMissing, setShowMissing] = useState(false);
   const [jump, setJump] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -104,7 +108,9 @@ export default function StudyQuestionnaire({
         ? TLX_SCALES.map((s) => tlx[s.key] !== undefined)
         : kind === "sus"
           ? sus.map((v) => v !== undefined)
-          : TAM_ITEMS.map((item) => tam[item.id] !== undefined);
+          : kind === "tam"
+            ? TAM_ITEMS.map((item) => tam[item.id] !== undefined)
+            : []; // comments: nothing is required
   const firstOpen = answered.indexOf(false);
   const stateOf = (i: number): QuestionState =>
     answered[i] ? "answered" : showMissing ? "missing" : i === firstOpen ? "active" : "idle";
@@ -137,7 +143,9 @@ export default function StudyQuestionnaire({
             ? { kind, answers: tlx, shownAt: shownAt.current, answeredAt }
             : kind === "sus"
               ? { kind, answers: sus as number[], shownAt: shownAt.current, answeredAt }
-              : { kind, answers: tam, shownAt: shownAt.current, answeredAt },
+              : kind === "tam"
+                ? { kind, answers: tam, shownAt: shownAt.current, answeredAt }
+                : { kind, answers: comments, shownAt: shownAt.current, answeredAt },
       );
       await onDone();
     } catch (err) {
@@ -184,7 +192,7 @@ export default function StudyQuestionnaire({
         </>
       ) : kind === "tlx" ? (
         <>
-          <p className="eyebrow">About the tutoring · 1 of 3</p>
+          <p className="eyebrow">About the tutoring · 1 of 4</p>
           <h2>How demanding was it?</h2>
           <p className="lead">
             Think about the problems you just solved with the AI tutor (not the quiz). For each of
@@ -207,7 +215,7 @@ export default function StudyQuestionnaire({
         </>
       ) : kind === "sus" ? (
         <>
-          <p className="eyebrow">About the tutoring · 2 of 3</p>
+          <p className="eyebrow">About the tutoring · 2 of 4</p>
           <h2>What did you think of the AI tutor?</h2>
           <p className="lead">
             Ten statements about the AI tutor you just used. For each one, pick how much you agree.
@@ -228,10 +236,10 @@ export default function StudyQuestionnaire({
             />
           ))}
         </>
-      ) : (
+      ) : kind === "tam" ? (
         <>
-          <p className="eyebrow">About the tutoring · 3 of 3</p>
-          <h2>Last questions about the AI tutor</h2>
+          <p className="eyebrow">About the tutoring · 3 of 4</p>
+          <h2>Your view of the AI tutor</h2>
           <p className="lead">
             {TAM_ITEMS.length} statements about the AI tutor and about using it for maths. For each
             one, pick how much you agree, from 1 (strongly disagree) to {TAM_POINTS} (strongly
@@ -253,15 +261,44 @@ export default function StudyQuestionnaire({
             />
           ))}
         </>
+      ) : (
+        <>
+          <p className="eyebrow">About the tutoring · 4 of 4</p>
+          <h2>In your own words</h2>
+          <p className="lead">
+            {OPEN_QUESTIONS.length} short questions, all optional: a few words are enough, and you
+            can leave any of them empty. Please don&apos;t write your name or other personal details.
+          </p>
+          {OPEN_QUESTIONS.map((q, i) => (
+            <InputQuestion
+              key={q.id}
+              n={i + 1}
+              state={comments[q.id]?.trim() ? "answered" : "idle"}
+              legend={`${q.text} (optional)`}
+            >
+              <textarea
+                className="text-input"
+                rows={3}
+                maxLength={OPEN_MAX_CHARS}
+                value={comments[q.id] ?? ""}
+                onChange={(e) => setComments((c) => ({ ...c, [q.id]: e.target.value }))}
+                placeholder={q.placeholder}
+                data-testid={`comments-${q.id}`}
+              />
+            </InputQuestion>
+          ))}
+        </>
       )}
 
-      <div className="answer-meter" data-complete={left === 0} aria-live="polite">
-        <span
-          className="answer-meter-bar"
-          style={{ "--fill": (answered.length - left) / answered.length } as CSSProperties}
-        />
-        {left === 0 ? "All answered" : `${answered.length - left} of ${answered.length} answered`}
-      </div>
+      {answered.length > 0 && (
+        <div className="answer-meter" data-complete={left === 0} aria-live="polite">
+          <span
+            className="answer-meter-bar"
+            style={{ "--fill": (answered.length - left) / answered.length } as CSSProperties}
+          />
+          {left === 0 ? "All answered" : `${answered.length - left} of ${answered.length} answered`}
+        </div>
+      )}
 
       {error && (
         <p className="error" role="alert">
