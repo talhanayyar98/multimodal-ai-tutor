@@ -229,8 +229,8 @@ analysis with `{ synthetic: { $ne: true } }` on `participants`.
 | ----------------------------- | ------------------------------------------------------------------------------------------- |
 | `POST /api/session` (backend) | new session → `{ sessionId, abGroup, mode, persisted }`. Body `{}`: demo session (main page, random group). `{ mode: "study", participantId }`: the study participant's fixed group (404 unknown participant, 409 once they finished, 503 without MongoDB). `{ mode: "pilot", participantId }`: pilot session (always `control`) |
 | `POST /api/study/participants` | `{ consent: true, isTest? }` → `{ participantId, testForms: { pre, post } }` (LRN001…, ST001… for test runs); draws the participant's group and test order once (503 without MongoDB) |
-| `POST /api/study/participants/:id/stage` | `{ stage: consent\|pretest\|camera\|tutoring\|tlx\|sus\|tam\|posttest, note? }` → records reaching a later stage (same stage again is a no-op; going back or after finishing → 409) |
-| `POST /api/study/participants/:id/questionnaire` | `{ kind: "tlx", answers: { mental, physical, temporal, performance, effort, frustration } }` (0–100, steps of 5) or `{ kind: "sus", answers: [ten 1–5] }` or `{ kind: "tam", answers: { PU1, …, AD3 } }` (1–7), plus `shownAt`, `answeredAt` → scored and stored once (only at that questionnaire's stage) |
+| `POST /api/study/participants/:id/stage` | `{ stage: consent\|anxiety\|pretest\|camera\|tutoring\|tlx\|sus\|tam\|posttest, note? }` → records reaching a later stage (same stage again is a no-op; going back or after finishing → 409) |
+| `POST /api/study/participants/:id/questionnaire` | `{ kind: "anxiety", answers: { AL1, …, AL4 } }` (1–7) or `{ kind: "tlx", answers: { mental, physical, temporal, performance, effort, frustration } }` (0–100, steps of 5) or `{ kind: "sus", answers: [ten 1–5] }` or `{ kind: "tam", answers: { PU1, …, AD3 } }` (1–7), plus `shownAt`, `answeredAt` → scored and stored once (only at that questionnaire's stage) |
 | `POST /api/study/participants/:id/test-answers` | `{ test: pre\|post, itemId, position, answer, dontKnow, correct, skill, mirrors, shownAt, answeredAt }` → one quiz answer (only at that test's stage, only items of the participant's form; a repeat of the same item is ignored) |
 | `POST /api/study/participants/:id/finish` | `{ status: completed\|ended-early }` → final status (`completed` only from the last stage; 409 once finished) |
 | `POST /api/participants`      | `{ consent, intake, environment, settings, isTest }` → `{ participantId, blockOrder }` |
@@ -269,17 +269,19 @@ Sessions stored before modes existed (no `mode` field) are read as `demo`.
 
 ## The A/B study (`/study`)
 
-**http://localhost:3000/study** is the participant flow: consent → pre-test →
-camera check → tutoring → NASA-TLX → SUS → technology acceptance (TAM) →
-post-test → done (about 40 minutes). The camera check sits right before the tutoring so the camera keeps
-running into it; the questionnaires come right after it, so they rate the
-tutoring while it is fresh and before the post-test can colour the ratings.
+**http://localhost:3000/study** is the participant flow: consent → AI learning
+anxiety → pre-test → camera check → tutoring → NASA-TLX → SUS → technology
+acceptance (TAM) → post-test → done (about 40 minutes). AI learning anxiety
+comes first, as a baseline nothing in the session can affect. The camera check
+sits right before the tutoring so the camera keeps running into it; the other
+questionnaires come right after it, so they rate the tutoring while it is
+fresh and before the post-test can colour the ratings.
 Researcher-only URL options:
 
 - `?test`: your own trial runs (ST001… codes, `isTest: true`).
 - `?demo`: every step in about 10 minutes, to show the study to someone: 3 of
   the 12 problems (5 minutes at most) and the 3 questions per quiz that mirror
-  them; all three questionnaires in full. Always a test run. The start page links to
+  them; all questionnaires in full. Always a test run. The start page links to
   it as "Join the study (demo)".
 - `?limit=<seconds>`: a shorter time limit (10–3600 s) to try the time-up
   ending. Always a test run, so it can't shorten a real participant's session.
@@ -288,7 +290,8 @@ What the study page does:
 
 - **Codes:** the participant code (LRN001, LRN002, …) is created when they
   agree on the consent screen, and their group and test order are drawn at
-  that moment. No names and no background questions.
+  that moment. No names and no background questions. The group badge in the
+  header appears from the pre-test on, not during the anxiety questions.
 - **Pre-/post-test** (`frontend/lib/studyTests.ts`) for learning gain: two
   matched forms, A and B, of 8 questions. Each question mirrors one tutoring
   problem where help is actually needed (#5–#12: algebra, fractions, discount,
@@ -323,8 +326,17 @@ What the study page does:
   post-test → `completed`. "End session" (in the tutoring, a quiz or a
   questionnaire) → `ended-early`, with nothing after it.
 - **Questionnaires** (`frontend/lib/studyQuestionnaires.ts`, scored in
-  `backend/src/questionnaires.ts`), all three about the tutoring and identical
-  for both groups. Every item must be answered; nothing is pre-selected.
+  `backend/src/questionnaires.ts`), identical for both groups: AI learning
+  anxiety before the session, the other three about the tutoring. Every item
+  must be answered; nothing is pre-selected.
+  - **AI learning anxiety** (before the pre-test): 4 statements rated 1 =
+    strongly disagree … 7 = strongly agree, as in Kai, Ping & Xiaomin (2026),
+    who use 4 items on a 7-point scale but don't print them. The items are
+    the 4 learning items of Wang & Wang's (2022) AI Anxiety Scale about
+    learning to use an AI tool, with "AI technique/product" → "AI tool"
+    (defined in the intro as e.g. ChatGPT or an AI tutor). Stored as
+    `anxiety`: `items` (each answer by id, AL1–AL4) and `score` (their mean,
+    1–7, higher = more anxious).
   - **NASA-TLX, raw version:** the six standard scales (mental, physical,
     temporal demand, performance, effort, frustration), 0–100 in steps of 5 on
     a 21-point scale like the paper form, official wording with "the task"

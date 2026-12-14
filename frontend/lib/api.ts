@@ -212,15 +212,26 @@ export async function fetchAbReport(): Promise<Blob> {
 // ---------- /study A/B study ----------
 
 /** The /study flow in order. Must match STUDY_STAGES in backend/src/models.ts. */
-export type StudyStage = "consent" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "tam" | "posttest";
+export type StudyStage =
+  | "consent"
+  | "anxiety"
+  | "pretest"
+  | "camera"
+  | "tutoring"
+  | "tlx"
+  | "sus"
+  | "tam"
+  | "posttest";
 
 export type QuestionnaireBody =
+  /** AI learning anxiety, before the session: item id (AL1 …) → 1–7. */
+  | { kind: "anxiety"; answers: Record<string, number>; shownAt: number; answeredAt: number }
   | { kind: "tlx"; answers: Record<string, number>; shownAt: number; answeredAt: number }
   | { kind: "sus"; answers: number[]; shownAt: number; answeredAt: number }
   /** Technology acceptance: item id (PU1 …) → 1–7. */
   | { kind: "tam"; answers: Record<string, number>; shownAt: number; answeredAt: number };
 
-/** A questionnaire about the tutoring, answered in full (scored by the backend; stored once). */
+/** A questionnaire, answered in full (scored by the backend; stored once). */
 export async function postQuestionnaire(participantId: string, body: QuestionnaireBody): Promise<void> {
   await parse(
     await fetch(`${BACKEND_URL}/api/study/participants/${encodeURIComponent(participantId)}/questionnaire`, {

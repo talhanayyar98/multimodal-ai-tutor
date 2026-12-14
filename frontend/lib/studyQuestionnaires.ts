@@ -1,6 +1,43 @@
-// The study's questionnaires about the tutoring, shown right after it (before
-// the post-test, so how the quiz went can't colour the ratings). Scored by the
-// backend (backend/src/questionnaires.ts). Frozen like the problems and tests.
+// The study's questionnaires. AI learning anxiety comes first, right after
+// consent: a baseline that neither the tutoring nor the quiz can affect. The
+// others are about the tutoring, shown right after it (before the post-test,
+// so how the quiz went can't colour the ratings). Scored by the backend
+// (backend/src/questionnaires.ts). Frozen like the problems and tests.
+
+// ---------- AI learning anxiety (Wang & Wang, 2022; as used by Kai et al., 2026) ----------
+// Before the tutoring and before the group is shown. Kai, Ping & Xiaomin
+// (2026, Sci Rep 16:3672) measure "AI learning anxiety" with 4 items on a
+// 7-point scale but do not print the wording; the construct is the Learning
+// subscale of Wang & Wang's AI Anxiety Scale (AIAS, 8 items). These are the 4
+// AIAS learning items about learning to use an AI tool, which is what the
+// participant is about to do. Left out: taking a class on how AI is developed,
+// reading a manual, keeping up with AI advances, and "learning to understand
+// all of the special functions" (overlaps AL3). One documented wording change:
+// "AI technique/product" → "AI tool", defined in the page's intro (plainer
+// for non-native speakers). Rated 1–7 (strongly disagree … strongly agree);
+// the score is the mean, higher = more anxious. Wang, Y.-Y., & Wang, Y.-S.
+// (2022). Interactive Learning Environments, 30(4), 619–634,
+// https://doi.org/10.1080/10494820.2019.1674887
+
+export interface AnxietyItem {
+  /** Must match ANXIETY_ITEMS in backend/src/models.ts: same ids, same order. */
+  id: string;
+  text: string;
+}
+
+export const ANXIETY_ITEMS: readonly AnxietyItem[] = [
+  // "Learning to use AI techniques/products makes me anxious."
+  { id: "AL1", text: "Learning to use AI tools makes me anxious." },
+  // "Learning how an AI technique/product works makes me anxious."
+  { id: "AL2", text: "Learning how an AI tool works makes me anxious." },
+  // "Learning to use specific functions of an AI technique/product makes me anxious."
+  { id: "AL3", text: "Learning to use the specific functions of an AI tool makes me anxious." },
+  // "Learning to interact with an AI technique/product makes me anxious."
+  { id: "AL4", text: "Learning to interact with an AI tool makes me anxious." },
+];
+
+/** Points on the anxiety agreement scale (as in Kai et al., 2026). */
+export const ANXIETY_POINTS = 7;
 
 // ---------- NASA-TLX, raw version (Hart & Staveland, 1988; Hart, 2006) ----------
 // Six scales, 0–100 in steps of 5 (21 points, as on the paper form). No
@@ -10,7 +47,13 @@
 // higher always means more workload.
 
 /** Must match TLX_SCALES in backend/src/models.ts. */
-export type TlxScaleKey = "mental" | "physical" | "temporal" | "performance" | "effort" | "frustration";
+export type TlxScaleKey =
+  | "mental"
+  | "physical"
+  | "temporal"
+  | "performance"
+  | "effort"
+  | "frustration";
 
 export interface TlxScale {
   key: TlxScaleKey;
@@ -21,27 +64,48 @@ export interface TlxScale {
 }
 
 export const TLX_SCALES: readonly TlxScale[] = [
-  { key: "mental", title: "Mental demand", question: "How mentally demanding was the task?", low: "Very low", high: "Very high" },
-  { key: "physical", title: "Physical demand", question: "How physically demanding was the task?", low: "Very low", high: "Very high" },
-  { key: "temporal", title: "Temporal demand", question: "How hurried or rushed was the pace of the task?", low: "Very low", high: "Very high" },
+  {
+    key: "mental",
+    title: "Cognitive Workload",
+    question: "How mentally demanding was the task?",
+    low: "Very low",
+    high: "Very high",
+  },
+  {
+    key: "physical",
+    title: "Physical demand",
+    question: "How physically demanding was the task?",
+    low: "Very low",
+    high: "Very high",
+  },
+  {
+    key: "temporal",
+    title: "Temporal demand",
+    question: "How hurried or rushed was the pace of the task?",
+    low: "Very low",
+    high: "Very high",
+  },
   {
     key: "performance",
     title: "Performance",
-    question: "How successful were you in accomplishing what you were asked to do?",
+    question:
+      "How successful were you in accomplishing what you were asked to do?",
     low: "Perfect",
     high: "Failure",
   },
   {
     key: "effort",
     title: "Effort",
-    question: "How hard did you have to work to accomplish your level of performance?",
+    question:
+      "How hard did you have to work to accomplish your level of performance?",
     low: "Very low",
     high: "Very high",
   },
   {
     key: "frustration",
     title: "Frustration",
-    question: "How insecure, discouraged, irritated, stressed, and annoyed were you?",
+    question:
+      "How insecure, discouraged, irritated, stressed, and annoyed were you?",
     low: "Very low",
     high: "Very high",
   },
@@ -106,11 +170,20 @@ export const TAM_CONSTRUCTS: readonly TamConstruct[] = [
     name: "Perceived usefulness",
     items: [
       // "Using the system would improve my job performance." (Davis, 1989)
-      { id: "PU1", text: "Using the AI tutor would improve my performance in solving maths problems." },
+      {
+        id: "PU1",
+        text: "Using the AI tutor would improve my performance in solving maths problems.",
+      },
       // "Using the system in my job would enable me to accomplish tasks more quickly." (Davis, 1989)
-      { id: "PU2", text: "Using the AI tutor would help me solve maths problems more quickly." },
+      {
+        id: "PU2",
+        text: "Using the AI tutor would help me solve maths problems more quickly.",
+      },
       // "Using the system would enhance my effectiveness on the job." (Davis, 1989)
-      { id: "PU3", text: "Using the AI tutor would enhance my effectiveness when studying maths." },
+      {
+        id: "PU3",
+        text: "Using the AI tutor would enhance my effectiveness when studying maths.",
+      },
       // "I find the system to be useful in my job." (Venkatesh & Davis, 2000)
       { id: "PU4", text: "I find the AI tutor useful for learning maths." },
     ],
@@ -120,11 +193,20 @@ export const TAM_CONSTRUCTS: readonly TamConstruct[] = [
     name: "Perceived ease of use",
     items: [
       // "My interaction with the system is clear and understandable." (Venkatesh & Davis, 2000)
-      { id: "PEOU1", text: "My interaction with the AI tutor was clear and understandable." },
+      {
+        id: "PEOU1",
+        text: "My interaction with the AI tutor was clear and understandable.",
+      },
       // "I find it easy to get the system to do what I want it to do." (Venkatesh & Davis, 2000)
-      { id: "PEOU2", text: "I found it easy to get the AI tutor to do what I wanted it to do." },
+      {
+        id: "PEOU2",
+        text: "I found it easy to get the AI tutor to do what I wanted it to do.",
+      },
       // "It would be easy for me to become skillful at using the system." (Davis, 1989)
-      { id: "PEOU3", text: "It would be easy for me to become skilful at using the AI tutor." },
+      {
+        id: "PEOU3",
+        text: "It would be easy for me to become skilful at using the AI tutor.",
+      },
     ],
   },
   {
@@ -132,11 +214,20 @@ export const TAM_CONSTRUCTS: readonly TamConstruct[] = [
     name: "Behavioural intention",
     items: [
       // "Assuming I have access to the system, I intend to use it." (Venkatesh & Davis, 2000)
-      { id: "BI1", text: "Assuming I had access to the AI tutor, I would intend to use it." },
+      {
+        id: "BI1",
+        text: "Assuming I had access to the AI tutor, I would intend to use it.",
+      },
       // "Given that I have access to the system, I predict that I would use it." (Venkatesh & Davis, 2000)
-      { id: "BI2", text: "Given access to the AI tutor, I predict that I would use it." },
+      {
+        id: "BI2",
+        text: "Given access to the AI tutor, I predict that I would use it.",
+      },
       // "I plan to use the system in the next <n> months." (Venkatesh et al., 2003)
-      { id: "BI3", text: "If the AI tutor were available, I would plan to use it in the next few months." },
+      {
+        id: "BI3",
+        text: "If the AI tutor were available, I would plan to use it in the next few months.",
+      },
     ],
   },
   {
@@ -144,14 +235,22 @@ export const TAM_CONSTRUCTS: readonly TamConstruct[] = [
     name: "Perceived adaptivity",
     items: [
       { id: "AD1", text: "The AI tutor noticed when I was struggling." },
-      { id: "AD2", text: "The AI tutor's help matched how I was feeling at the time." },
-      { id: "AD3", text: "The AI tutor adjusted its support to my needs during the session." },
+      {
+        id: "AD2",
+        text: "The AI tutor's help matched how I was feeling at the time.",
+      },
+      {
+        id: "AD3",
+        text: "The AI tutor adjusted its support to my needs during the session.",
+      },
     ],
   },
 ];
 
 /** Every item in the order shown: grouped by construct, the same for every participant. */
-export const TAM_ITEMS: readonly TamItem[] = TAM_CONSTRUCTS.flatMap((c) => c.items);
+export const TAM_ITEMS: readonly TamItem[] = TAM_CONSTRUCTS.flatMap(
+  (c) => c.items,
+);
 
 /** Points on the agreement scale. */
 export const TAM_POINTS = 7;

@@ -112,6 +112,14 @@ export const FractionIcon = (p: IconProps) => (
   </Svg>
 );
 
+export const CapIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M2.5 9.5L12 5l9.5 4.5L12 14z" />
+    <path d="M6.5 11.5v4c1.5 1.6 3.5 2.4 5.5 2.4s4-.8 5.5-2.4v-4" />
+    <path d="M21.5 9.5v5" />
+  </Svg>
+);
+
 export const TargetIcon = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="8.5" />

@@ -1,14 +1,17 @@
 "use client";
 
 // A/B study (between-subjects):
-//   consent → pre-test → camera check → tutoring → NASA-TLX → SUS →
-//   technology acceptance (TAM) → post-test → done.
+//   consent → AI learning anxiety → pre-test → camera check → tutoring →
+//   NASA-TLX → SUS → technology acceptance (TAM) → post-test → done.
 //
 // The participant gets a code (LRN001…) when they agree; their group and test
 // order are drawn at that moment (balanced blocks of 4, see
-// backend/src/allocation.ts). From then on the group is shown in the header
-// as a read-only badge ("Group A · Adaptive tutor" / "Group B · Standard
-// tutor"): it comes from the server and nothing on this page can change it.
+// backend/src/allocation.ts). From the pre-test on the group is shown in the
+// header as a read-only badge ("Group A · Adaptive tutor" / "Group B ·
+// Standard tutor"): it comes from the server and nothing on this page can
+// change it.
+// - AI learning anxiety (lib/studyQuestionnaires.ts): a baseline, so it comes
+//   before anything in the session and before the group badge appears.
 // - Pre-/post-test (lib/studyTests.ts): two matched forms, A before and B
 //   after or the reverse, balanced within each group. Outside the
 //   intervention: no tutor, no feedback, identical for both groups.
@@ -63,7 +66,7 @@ import type { Features } from "@/lib/features";
 import { DEMO_PROBLEMS, DEMO_TIME_LIMIT_MIN, STUDY_PROBLEMS, STUDY_TIME_LIMIT_MIN } from "@/lib/studyTask";
 import { DEMO_TEST_FORMS, TEST_FORMS } from "@/lib/studyTests";
 
-type Step = "consent" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "tam" | "posttest" | "done";
+type Step = "consent" | "anxiety" | "pretest" | "camera" | "tutoring" | "tlx" | "sus" | "tam" | "posttest" | "done";
 /** How the tutoring ended: every problem done, time limit reached, or "End session". */
 type TutoringEnd = "all-done" | "time-up" | "ended-early";
 
@@ -95,6 +98,7 @@ const DONE_NOTE = {
 
 /** Where the participant is, for the "End session?" dialog (the tutoring adds its problem number). */
 const WHERE: Partial<Record<Step, string>> = {
+  anxiety: "You're on the first questions, before the quiz.",
   pretest: "You're in the first quiz.",
   tlx: "You're on the feedback questions.",
   sus: "You're on the feedback questions.",
@@ -203,13 +207,20 @@ export default function StudyPage() {
         setTestForms(created.testForms);
       }
       setSession(await startStudySession(pid));
-      await setStudyStage(pid, "pretest");
-      setStep("pretest");
+      await setStudyStage(pid, "anxiety");
+      setStep("anxiety");
     } catch (err) {
       setError(`Could not start the session (${(err as Error).message}). Please tell the researcher.`);
     } finally {
       setStarting(false);
     }
+  }
+
+  // The questionnaire shows the error (and keeps the answers) if this throws.
+  async function handleAnxietyDone() {
+    if (!participantId) return;
+    await setStudyStage(participantId, "pretest");
+    setStep("pretest");
   }
 
   // StudyTest shows its own "Try again" if this throws.
@@ -345,7 +356,8 @@ export default function StudyPage() {
             Participant <b>{participantId}</b>
           </span>
         )}
-        {session && group && (
+        {/* Not during the anxiety questions: the group must not colour the baseline. */}
+        {session && group && step !== "anxiety" && (
           <span
             className="badge badge-group"
             data-group={session.abGroup}
@@ -459,12 +471,20 @@ export default function StudyPage() {
         />
       )}
 
-      {(step === "tlx" || step === "sus" || step === "tam") && participantId && (
+      {(step === "anxiety" || step === "tlx" || step === "sus" || step === "tam") && participantId && (
         <StudyQuestionnaire
           key={step}
           kind={step}
           participantId={participantId}
-          onDone={step === "tlx" ? handleTlxDone : step === "sus" ? handleSusDone : handleTamDone}
+          onDone={
+            step === "anxiety"
+              ? handleAnxietyDone
+              : step === "tlx"
+                ? handleTlxDone
+                : step === "sus"
+                  ? handleSusDone
+                  : handleTamDone
+          }
           onEndSession={askToEnd}
         />
       )}

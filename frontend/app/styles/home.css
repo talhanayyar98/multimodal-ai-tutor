@@ -104,6 +104,14 @@
   padding-top: 0.6em;
 }
 
+/* time and level, side by side; the level wraps under the time when narrow */
+.home-choice-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.1em;
+  margin-right: 0.8em;
+}
+
 .home-choice-time {
   display: inline-flex;
   align-items: center;

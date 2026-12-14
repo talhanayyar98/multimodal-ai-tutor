@@ -5,9 +5,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AppHeader from "@/components/AppHeader";
-import { ArrowRightIcon, CameraIcon, ChatIcon, ClockIcon, PulseIcon } from "@/components/collect/icons";
+import { ArrowRightIcon, CameraIcon, CapIcon, ChatIcon, ClockIcon, PulseIcon } from "@/components/collect/icons";
 import EduBackdrop from "@/components/EduBackdrop";
 import HomeDownloads from "@/components/HomeDownloads";
+import { COLLECT_LEVEL, STUDY_LEVEL } from "@/lib/contentLevel";
 import { DIFFICULTY_POINTS } from "@/lib/problems";
 import type { ModelState } from "@/lib/problemReport";
 
@@ -31,12 +32,15 @@ function Choice({
   kind,
   title,
   time,
+  level,
   children,
 }: {
   href: string;
   kind: "study" | "collect";
   title: string;
   time: string;
+  /** What level the questions are (lib/contentLevel.ts). */
+  level: string;
   children: ReactNode;
 }) {
   return (
@@ -44,8 +48,13 @@ function Choice({
       <b>{title}</b>
       <span className="home-choice-text">{children}</span>
       <span className="home-choice-foot">
-        <span className="home-choice-time">
-          <ClockIcon /> {time}
+        <span className="home-choice-meta">
+          <span className="home-choice-time">
+            <ClockIcon /> {time}
+          </span>
+          <span className="home-choice-time" data-testid={`home-level-${kind}`}>
+            <CapIcon /> {level}
+          </span>
         </span>
         <span className="home-choice-go">
           <ArrowRightIcon />
@@ -67,10 +76,16 @@ export default function Home() {
         <p>Pick how you&apos;d like to take part.</p>
 
         <div className="home-choices">
-          <Choice href="/study" kind="study" title="Join the study" time="About 40 minutes">
+          <Choice href="/study" kind="study" title="Join the study" time="About 40 minutes" level={STUDY_LEVEL.short}>
             Solve maths and logic problems with the AI tutor.
           </Choice>
-          <Choice href="/collect" kind="collect" title="Contribute data" time="About 30 minutes">
+          <Choice
+            href="/collect"
+            kind="collect"
+            title="Contribute data"
+            time="About 30 minutes"
+            level={COLLECT_LEVEL.short}
+          >
             Answer questions and tell us how you feel, to help train the AI.
           </Choice>
         </div>

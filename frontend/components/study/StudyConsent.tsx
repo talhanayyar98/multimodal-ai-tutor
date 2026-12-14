@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { AgreeCard, Fact, Row } from "@/components/collect/ConsentStep";
+import { STUDY_LEVEL } from "@/lib/contentLevel";
 import {
   ArrowRightIcon,
   CameraIcon,
+  CapIcon,
   ChatIcon,
   CheckIcon,
   CrossIcon,
@@ -46,20 +48,21 @@ export default function StudyConsent({
       <h2 className="hero-title">Learn with an AI tutor</h2>
       <p className="lead">
         This session is part of an MSc thesis at the University of Jyväskylä. You will take a short
-        quiz, then solve {problems} short maths and logic problems (at most{" "}
+        quiz, then solve {problems} short school-level maths and logic problems (at most{" "}
         {tutoringMinutes} minutes) with an AI tutor that you can chat with and ask for hints,
         answer three short questionnaires about the tutor, and take a second short quiz. In total
         about {totalMinutes} minutes. The study compares different versions of the tutor; which one you get is
         decided at random.
       </p>
 
-      <div className="facts">
+      <div className="facts" data-layout="two-by-two">
         <Fact icon={<PencilIcon />} value="2 short quizzes" label="before and after" />
         <Fact
           icon={<TargetIcon />}
           value={`${problems} problems`}
           label={`with the AI tutor, up to ${tutoringMinutes} min`}
         />
+        <Fact icon={<CapIcon />} value={STUDY_LEVEL.value} label={STUDY_LEVEL.label} />
         <Fact icon={<ShieldIcon />} value="No video" label="leaves this computer" />
       </div>
 

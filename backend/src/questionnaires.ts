@@ -1,7 +1,27 @@
 // Validation and scoring of the study's questionnaires (wording and order:
 // frontend/lib/studyQuestionnaires.ts). Scores are computed here, not in the
 // page, so every stored score follows the same rules.
-import { SUS_ITEM_COUNT, TAM_CONSTRUCTS, TAM_POINTS, TLX_SCALES } from "./models";
+import { ANXIETY_ITEMS, ANXIETY_POINTS, SUS_ITEM_COUNT, TAM_CONSTRUCTS, TAM_POINTS, TLX_SCALES } from "./models";
+
+/**
+ * AI learning anxiety: an answer for every item id (AL1 …) and nothing else,
+ * each a whole number 1–7. The score is the mean of the items (none is
+ * reverse-scored), rounded to 2 decimals. Returns null if any answer is
+ * missing, extra or off the scale.
+ */
+export function scoreAnxiety(raw: unknown): { items: Record<string, number>; score: number } | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (Object.keys(r).length !== ANXIETY_ITEMS.length) return null;
+  const items: Record<string, number> = {};
+  for (const id of ANXIETY_ITEMS) {
+    const v = r[id];
+    if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > ANXIETY_POINTS) return null;
+    items[id] = v;
+  }
+  const mean = ANXIETY_ITEMS.reduce((sum, id) => sum + items[id], 0) / ANXIETY_ITEMS.length;
+  return { items, score: Math.round(mean * 100) / 100 };
+}
 
 export type TlxScale = (typeof TLX_SCALES)[number];
 export type TlxAnswers = Record<TlxScale, number>;

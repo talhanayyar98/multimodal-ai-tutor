@@ -182,15 +182,32 @@ const ExerciseEventSchema = new Schema({
 // The /study flow, in order. A participant only ever moves forward, and can
 // only be marked "completed" after reaching the last stage.
 // Must match StudyStage in frontend/lib/api.ts.
-// The questionnaires come right after the tutoring, so they rate it while it
-// is fresh and before the post-test can colour the ratings.
-export const STUDY_STAGES = ["consent", "pretest", "camera", "tutoring", "tlx", "sus", "tam", "posttest"] as const;
+// AI learning anxiety comes right after consent, as a baseline nothing in the
+// session can affect. The other questionnaires come right after the tutoring,
+// so they rate it while it is fresh and before the post-test can colour them.
+export const STUDY_STAGES = [
+  "consent",
+  "anxiety",
+  "pretest",
+  "camera",
+  "tutoring",
+  "tlx",
+  "sus",
+  "tam",
+  "posttest",
+] as const;
 export type StudyStage = (typeof STUDY_STAGES)[number];
 
 // NASA-TLX, raw (unweighted) version: six 0–100 scales in steps of 5.
 // `performance` runs from 0 = perfect to 100 = failure, like the original.
 export const TLX_SCALES = ["mental", "physical", "temporal", "performance", "effort", "frustration"] as const;
 export const SUS_ITEM_COUNT = 10;
+
+// AI learning anxiety (AIAS learning items, Wang & Wang 2022, as in Kai et
+// al. 2026): item ids in the order shown, each rated 1–7, none reverse-scored.
+// Wording: frontend/lib/studyQuestionnaires.ts (ANXIETY_ITEMS there must match).
+export const ANXIETY_ITEMS = ["AL1", "AL2", "AL3", "AL4"] as const;
+export const ANXIETY_POINTS = 7;
 
 // Technology acceptance questionnaire (extended TAM): the item ids of each
 // construct, in the order shown. Every item is rated 1–7 (strongly disagree …
@@ -234,7 +251,15 @@ const StudyParticipantSchema = new Schema({
   // collection is the source of truth). `answered` includes "I don't know".
   pretest: { form: String, answered: Number, correct: Number, dontKnow: Number },
   posttest: { form: String, answered: Number, correct: Number, dontKnow: Number },
-  // Questionnaires about the tutoring, stored once. Times are client epoch ms.
+  // Questionnaires, each stored once. Times are client epoch ms.
+  // anxiety.items = each 1–7 answer by item id (AL1 …); anxiety.score = their
+  // mean, 1–7, higher = more anxious about learning to use AI tools.
+  anxiety: {
+    items: { type: Map, of: Number, default: undefined },
+    score: Number,
+    shownAt: Number,
+    answeredAt: Number,
+  },
   // tlx.raw = mean of the six scales (Raw TLX, 0–100, higher = more workload).
   tlx: {
     mental: Number,

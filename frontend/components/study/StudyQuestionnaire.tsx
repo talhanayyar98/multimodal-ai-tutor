@@ -1,16 +1,19 @@
 "use client";
 
-// One of the three questionnaires about the tutoring, on one page: NASA-TLX,
-// SUS, then technology acceptance (TAM). Every item must be answered (nothing
-// is pre-selected, so a default can't sneak in as an answer); a submit with
-// gaps marks the missing ones and scrolls to the first. Identical for both
-// groups. Wording: lib/studyQuestionnaires.ts; scoring: the backend.
+// One questionnaire on one page: AI learning anxiety before the session, or
+// one of the three about the tutoring (NASA-TLX, SUS, then technology
+// acceptance). Every item must be answered (nothing is pre-selected, so a
+// default can't sneak in as an answer); a submit with gaps marks the missing
+// ones and scrolls to the first. Identical for both groups. Wording:
+// lib/studyQuestionnaires.ts; scoring: the backend.
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Marker, Missing, ScaleField, type QuestionState } from "@/components/collect/fields";
 import { ArrowRightIcon, ExitIcon } from "@/components/collect/icons";
 import { postQuestionnaire } from "@/lib/api";
 import {
+  ANXIETY_ITEMS,
+  ANXIETY_POINTS,
   SUS_ITEMS,
   TAM_ITEMS,
   TAM_POINTS,
@@ -77,12 +80,13 @@ export default function StudyQuestionnaire({
   onDone,
   onEndSession,
 }: {
-  kind: "tlx" | "sus" | "tam";
+  kind: "anxiety" | "tlx" | "sus" | "tam";
   participantId: string;
   /** The answers are stored; save the next step. Throwing shows the error and keeps the answers. */
   onDone: () => Promise<void>;
   onEndSession: () => void;
 }) {
+  const [anxiety, setAnxiety] = useState<Record<string, number>>({});
   const [tlx, setTlx] = useState<Record<string, number>>({});
   const [sus, setSus] = useState<(number | undefined)[]>(() => SUS_ITEMS.map(() => undefined));
   const [tam, setTam] = useState<Record<string, number>>({});
@@ -94,11 +98,13 @@ export default function StudyQuestionnaire({
   const formRef = useRef<HTMLFormElement>(null);
 
   const answered =
-    kind === "tlx"
-      ? TLX_SCALES.map((s) => tlx[s.key] !== undefined)
-      : kind === "sus"
-        ? sus.map((v) => v !== undefined)
-        : TAM_ITEMS.map((item) => tam[item.id] !== undefined);
+    kind === "anxiety"
+      ? ANXIETY_ITEMS.map((item) => anxiety[item.id] !== undefined)
+      : kind === "tlx"
+        ? TLX_SCALES.map((s) => tlx[s.key] !== undefined)
+        : kind === "sus"
+          ? sus.map((v) => v !== undefined)
+          : TAM_ITEMS.map((item) => tam[item.id] !== undefined);
   const firstOpen = answered.indexOf(false);
   const stateOf = (i: number): QuestionState =>
     answered[i] ? "answered" : showMissing ? "missing" : i === firstOpen ? "active" : "idle";
@@ -125,11 +131,13 @@ export default function StudyQuestionnaire({
       const answeredAt = Date.now();
       await postQuestionnaire(
         participantId,
-        kind === "tlx"
-          ? { kind, answers: tlx, shownAt: shownAt.current, answeredAt }
-          : kind === "sus"
-            ? { kind, answers: sus as number[], shownAt: shownAt.current, answeredAt }
-            : { kind, answers: tam, shownAt: shownAt.current, answeredAt },
+        kind === "anxiety"
+          ? { kind, answers: anxiety, shownAt: shownAt.current, answeredAt }
+          : kind === "tlx"
+            ? { kind, answers: tlx, shownAt: shownAt.current, answeredAt }
+            : kind === "sus"
+              ? { kind, answers: sus as number[], shownAt: shownAt.current, answeredAt }
+              : { kind, answers: tam, shownAt: shownAt.current, answeredAt },
       );
       await onDone();
     } catch (err) {
@@ -148,7 +156,33 @@ export default function StudyQuestionnaire({
       data-testid={`${kind}-form`}
       noValidate
     >
-      {kind === "tlx" ? (
+      {kind === "anxiety" ? (
+        <>
+          <p className="eyebrow">Before you start</p>
+          <h2>Learning to use AI tools</h2>
+          <p className="lead">
+            {ANXIETY_ITEMS.length} statements about how you feel about learning to use AI tools in
+            general, such as ChatGPT or an AI tutor. There are no right or wrong answers. For each
+            one, pick how much you agree, from 1 (strongly disagree) to {ANXIETY_POINTS} (strongly
+            agree).
+          </p>
+          {ANXIETY_ITEMS.map((item, i) => (
+            <ScaleField
+              key={item.id}
+              n={i + 1}
+              name={`anxiety-${item.id}`}
+              legend={item.text}
+              low="Strongly disagree"
+              high="Strongly agree"
+              points={ANXIETY_POINTS}
+              cumulative={false}
+              value={anxiety[item.id]}
+              onChange={(v) => setAnxiety((a) => ({ ...a, [item.id]: v }))}
+              state={stateOf(i)}
+            />
+          ))}
+        </>
+      ) : kind === "tlx" ? (
         <>
           <p className="eyebrow">About the tutoring · 1 of 3</p>
           <h2>How demanding was it?</h2>

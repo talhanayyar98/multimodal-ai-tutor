@@ -7,18 +7,29 @@
 import { Router, type Response } from "express";
 import { assignGroup } from "./allocation";
 import { dbReady } from "./db";
-import { Counter, STUDY_STAGES, StudyParticipant, TAM_POINTS, TESTS, TestAnswer, type StudyStage } from "./models";
-import { scoreSus, scoreTam, scoreTlx, TAM_ITEM_IDS } from "./questionnaires";
+import {
+  ANXIETY_ITEMS,
+  ANXIETY_POINTS,
+  Counter,
+  STUDY_STAGES,
+  StudyParticipant,
+  TAM_POINTS,
+  TESTS,
+  TestAnswer,
+  type StudyStage,
+} from "./models";
+import { scoreAnxiety, scoreSus, scoreTam, scoreTlx, TAM_ITEM_IDS } from "./questionnaires";
 
 export const studyRouter = Router();
 
 const LAST_STAGE = STUDY_STAGES[STUDY_STAGES.length - 1];
 
-// The questionnaires about the tutoring; each kind is also the stage it is answered at.
-const SCORERS = { tlx: scoreTlx, sus: scoreSus, tam: scoreTam } as const;
+// The questionnaires: AI learning anxiety before the session, the rest about
+// the tutoring. Each kind is also the stage it is answered at.
+const SCORERS = { anxiety: scoreAnxiety, tlx: scoreTlx, sus: scoreSus, tam: scoreTam } as const;
 type QuestionnaireKind = keyof typeof SCORERS;
 const isQuestionnaireKind = (kind: unknown): kind is QuestionnaireKind =>
-  kind === "tlx" || kind === "sus" || kind === "tam";
+  typeof kind === "string" && Object.hasOwn(SCORERS, kind);
 
 studyRouter.post("/study/participants", async (req, res) => {
   if (!requireDb(res)) return;
@@ -200,8 +211,8 @@ studyRouter.post("/study/participants/:participantId/stage", async (req, res) =>
   }
 });
 
-// A questionnaire about the tutoring (NASA-TLX, SUS or technology
-// acceptance), answered in full. Only accepted at that questionnaire's stage,
+// A questionnaire (AI learning anxiety before the session; NASA-TLX, SUS or
+// technology acceptance after the tutoring), answered in full. Only accepted at that questionnaire's stage,
 // and stored once: a repeat (e.g. a retried request) is ignored and the first
 // answers count.
 studyRouter.post("/study/participants/:participantId/questionnaire", async (req, res) => {
@@ -213,7 +224,8 @@ studyRouter.post("/study/participants/:participantId/questionnaire", async (req,
   if (!kind || !scored || !isEpochMs(shownAt) || !isEpochMs(answeredAt) || answeredAt < shownAt) {
     res.status(400).json({
       error:
-        "expected { kind: tlx, answers: { mental, physical, temporal, performance, effort, frustration: 0–100 in steps of 5 } }, " +
+        `expected { kind: anxiety, answers: { ${ANXIETY_ITEMS.join(", ")}: whole numbers 1–${ANXIETY_POINTS} } }, ` +
+        "{ kind: tlx, answers: { mental, physical, temporal, performance, effort, frustration: 0–100 in steps of 5 } }, " +
         "{ kind: sus, answers: ten whole numbers 1–5 } " +
         `or { kind: tam, answers: { ${TAM_ITEM_IDS.join(", ")}: whole numbers 1–${TAM_POINTS} } }, plus shownAt, answeredAt >= shownAt`,
     });

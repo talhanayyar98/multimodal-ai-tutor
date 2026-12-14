@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRightIcon,
+  CapIcon,
   ChatIcon,
   ClockIcon,
   ExitIcon,
@@ -15,6 +16,7 @@ import {
   TargetIcon,
 } from "@/components/collect/icons";
 import { postTestAnswer } from "@/lib/api";
+import { QUIZ_LEVEL } from "@/lib/contentLevel";
 import { scoreTestAnswer, type TestItem } from "@/lib/studyTests";
 
 type Phase = "intro" | "question" | "finishing";
@@ -118,6 +120,10 @@ export default function StudyTest({
               : `${items.length} questions like the ones in the first quiz, with different numbers. Please answer on your own.`}
           </p>
           <ul className="study-test-rules">
+            <li data-testid="test-level">
+              <CapIcon size={16} />
+              <span>{QUIZ_LEVEL}</span>
+            </li>
             <li>
               <TargetIcon size={16} />
               <span>No tutor and no hints, and you won&apos;t see whether you were right.</span>

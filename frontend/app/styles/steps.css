@@ -365,6 +365,14 @@
 .fact:nth-child(2) { --tone: #d97706; }
 .fact:nth-child(3) { --tone: var(--ok); }
 
+/* four facts (/study consent): two rows of two, the level third in violet */
+.facts[data-layout="two-by-two"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.facts[data-layout="two-by-two"] .fact:nth-child(3) { --tone: #7c3aed; }
+.facts[data-layout="two-by-two"] .fact:nth-child(4) { --tone: var(--ok); }
+
 .fact:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--tone) 80%, transparent);
@@ -1726,6 +1734,7 @@ textarea.text-input {
   }
 
   .facts,
+  .facts[data-layout="two-by-two"],
   .consent-grid,
   .tips {
     grid-template-columns: 1fr;
