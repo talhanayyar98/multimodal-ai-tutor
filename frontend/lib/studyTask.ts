@@ -121,7 +121,7 @@ export const STUDY_PROBLEMS: readonly Problem[] = [
 ];
 
 // ---------- the short demo (/study?demo) ----------
-// Every step of the study in about 10 minutes, for showing it to someone. Only
+// Every step of the study in about 13 minutes, for showing it to someone. Only
 // ever a test run. The quizzes keep the questions that mirror these problems
 // (DEMO_TEST_FORMS in studyTests.ts).
 
@@ -129,3 +129,20 @@ export const DEMO_TIME_LIMIT_MIN = 5;
 
 const DEMO_PROBLEM_IDS = ["linear-4-7-8", "discount-80-25", "bat-and-ball"];
 export const DEMO_PROBLEMS: readonly Problem[] = STUDY_PROBLEMS.filter((p) => DEMO_PROBLEM_IDS.includes(p.id));
+
+// ---------- how long the session takes ----------
+// Rough minutes per step, apart from the tutoring (its share is its time
+// limit, an upper bound). One table for the stepper's "about N min left" and
+// the length shown on the consent and start pages, so they can't disagree.
+// The keys are the study's steps; StudyStepper's types check that each is here.
+
+export const STEP_MINUTES = {
+  study: { consent: 2, anxiety: 1, pretest: 6, camera: 1, tlx: 2, sus: 2, tam: 3, comments: 2, posttest: 6 },
+  demo: { consent: 0.5, anxiety: 0.5, pretest: 1, camera: 0.5, tlx: 1, sus: 1, tam: 1.5, comments: 1, posttest: 1 },
+} as const;
+
+/** The whole session in minutes, rounded: every step plus the tutoring's time limit. */
+export function sessionMinutes(demo: boolean): number {
+  const steps = Object.values(demo ? STEP_MINUTES.demo : STEP_MINUTES.study).reduce((sum, m) => sum + m, 0);
+  return Math.round(steps + (demo ? DEMO_TIME_LIMIT_MIN : STUDY_TIME_LIMIT_MIN));
+}

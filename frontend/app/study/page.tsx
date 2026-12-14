@@ -32,7 +32,7 @@
 // Researcher-only URL options:
 //   ?test             test run: ST-code + isTest: true, with its own counter
 //                     and group blocks, so it never uses up a real slot.
-//   ?demo             every step in about 10 minutes, to show the study to someone:
+//   ?demo             every step in about 13 minutes, to show the study to someone:
 //                     3 problems (5 min at most) and 3 questions per quiz.
 //                     Always a test run, so it can't touch real data.
 //   ?limit=<seconds>  shorter time limit (10–3600 s) to try the time-up
@@ -65,7 +65,13 @@ import {
 } from "@/lib/api";
 import { EyeAccumulator, type EyeSample } from "@/lib/eyeSignals";
 import type { Features } from "@/lib/features";
-import { DEMO_PROBLEMS, DEMO_TIME_LIMIT_MIN, STUDY_PROBLEMS, STUDY_TIME_LIMIT_MIN } from "@/lib/studyTask";
+import {
+  DEMO_PROBLEMS,
+  DEMO_TIME_LIMIT_MIN,
+  sessionMinutes,
+  STUDY_PROBLEMS,
+  STUDY_TIME_LIMIT_MIN,
+} from "@/lib/studyTask";
 import { DEMO_TEST_FORMS, TEST_FORMS } from "@/lib/studyTests";
 
 type Step =
@@ -99,8 +105,8 @@ const END_TITLE: Record<TutoringEnd, string> = {
 };
 
 /** The study itself, and the short demo of it (?demo). */
-const STUDY = { problems: STUDY_PROBLEMS, forms: TEST_FORMS, tutoringMin: STUDY_TIME_LIMIT_MIN, totalMin: 40 };
-const DEMO = { problems: DEMO_PROBLEMS, forms: DEMO_TEST_FORMS, tutoringMin: DEMO_TIME_LIMIT_MIN, totalMin: 10 };
+const STUDY = { problems: STUDY_PROBLEMS, forms: TEST_FORMS, tutoringMin: STUDY_TIME_LIMIT_MIN, totalMin: sessionMinutes(false) };
+const DEMO = { problems: DEMO_PROBLEMS, forms: DEMO_TEST_FORMS, tutoringMin: DEMO_TIME_LIMIT_MIN, totalMin: sessionMinutes(true) };
 
 const DONE_NOTE = {
   "all-done": "You worked through all the problems and both quizzes. Thank you for trying the tutor!",

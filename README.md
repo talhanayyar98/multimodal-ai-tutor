@@ -271,7 +271,7 @@ Sessions stored before modes existed (no `mode` field) are read as `demo`.
 
 **http://localhost:3000/study** is the participant flow: consent → AI learning
 anxiety → pre-test → camera check → tutoring → NASA-TLX → SUS → technology
-acceptance (TAM) → open-ended comments → post-test → done (about 40 minutes). AI learning anxiety
+acceptance (TAM) → open-ended comments → post-test → done (about 45 minutes). AI learning anxiety
 comes first, as a baseline nothing in the session can affect. The camera check
 sits right before the tutoring so the camera keeps running into it; the other
 questionnaires come right after it, so they rate the tutoring while it is
@@ -279,7 +279,7 @@ fresh and before the post-test can colour the ratings.
 Researcher-only URL options:
 
 - `?test`: your own trial runs (ST001… codes, `isTest: true`).
-- `?demo`: every step in about 10 minutes, to show the study to someone: 3 of
+- `?demo`: every step in about 13 minutes, to show the study to someone: 3 of
   the 12 problems (5 minutes at most) and the 3 questions per quiz that mirror
   them; all questionnaires in full. Always a test run. The start page links to
   it as "Join the study (demo)".

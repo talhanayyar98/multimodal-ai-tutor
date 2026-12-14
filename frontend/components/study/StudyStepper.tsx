@@ -1,6 +1,7 @@
 "use client";
 
 import StepTrack, { type StepStatus, type TrackStep } from "@/components/StepTrack";
+import { STEP_MINUTES } from "@/lib/studyTask";
 
 export type StudyStep =
   | "consent"
@@ -34,11 +35,11 @@ const LABEL: Record<Shown, string> = {
   posttest: "Quiz 2",
 };
 
-// Rough minutes per step, only for the "about N min left" estimate. The
-// tutoring's share is its time limit: an upper bound, not a countdown.
+// Rough minutes per step (lib/studyTask.ts), only for the "about N min left"
+// estimate. The tutoring's share is its time limit: an upper bound, not a countdown.
 type Fixed = Record<Exclude<Shown, "tutoring" | "feedback"> | FeedbackPart, number>;
-const STUDY_MIN: Fixed = { consent: 2, anxiety: 1, pretest: 6, camera: 1, tlx: 2, sus: 2, tam: 3, comments: 2, posttest: 6 };
-const DEMO_MIN: Fixed = { consent: 0.5, anxiety: 0.5, pretest: 1, camera: 0.5, tlx: 1, sus: 1, tam: 1.5, comments: 1, posttest: 1 };
+const STUDY_MIN: Fixed = STEP_MINUTES.study;
+const DEMO_MIN: Fixed = STEP_MINUTES.demo;
 
 const isFeedbackPart = (step: StudyStep): step is FeedbackPart => (FEEDBACK_PARTS as readonly string[]).includes(step);
 

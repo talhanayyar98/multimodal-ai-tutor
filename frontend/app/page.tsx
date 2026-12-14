@@ -10,6 +10,7 @@ import EduBackdrop from "@/components/EduBackdrop";
 import HomeDownloads from "@/components/HomeDownloads";
 import { COLLECT_LEVEL, STUDY_LEVEL } from "@/lib/contentLevel";
 import { DIFFICULTY_POINTS } from "@/lib/problems";
+import { sessionMinutes } from "@/lib/studyTask";
 import type { ModelState } from "@/lib/problemReport";
 
 // The tutor's reactions follow DEFAULT_HELP in lib/nudges.ts.
@@ -76,7 +77,7 @@ export default function Home() {
         <p>Pick how you&apos;d like to take part.</p>
 
         <div className="home-choices">
-          <Choice href="/study" kind="study" title="Join the study" time="About 40 minutes" level={STUDY_LEVEL.short}>
+          <Choice href="/study" kind="study" title="Join the study" time={`About ${sessionMinutes(false)} minutes`} level={STUDY_LEVEL.short}>
             Solve maths and logic problems with the AI tutor.
           </Choice>
           <Choice
@@ -93,7 +94,7 @@ export default function Home() {
         <div className="home-extra">
           {/* Temporary: delete this link (and .home-demo in home.css) after the demo. */}
           <Link href="/study?demo" className="home-demo">
-            Join the study (demo) · 10 min
+            Join the study (demo) · {sessionMinutes(true)} min
           </Link>
           <HomeDownloads />
         </div>

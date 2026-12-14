@@ -47,12 +47,13 @@ export default function StudyConsent({
       <p className="eyebrow">MSc thesis study · University of Jyväskylä</p>
       <h2 className="hero-title">Learn with an AI tutor</h2>
       <p className="lead">
-        This session is part of an MSc thesis at the University of Jyväskylä. You will take a short
-        quiz, then solve {problems} short school-level maths and logic problems (at most{" "}
-        {tutoringMinutes} minutes) with an AI tutor that you can chat with and ask for hints,
-        answer three short questionnaires about the tutor, and take a second short quiz. In total
-        about {totalMinutes} minutes. The study compares different versions of the tutor; which one you get is
-        decided at random.
+        This session is part of an MSc thesis at the University of Jyväskylä. You will answer a few
+        short questions about learning to use AI tools and take a short quiz. Then you solve{" "}
+        {problems} short school-level maths and logic problems (at most {tutoringMinutes} minutes)
+        with an AI tutor that you can chat with and ask for hints. Afterwards you answer some
+        questions about the tutor (the last few in your own words, optional) and take a second
+        short quiz. In total about {totalMinutes} minutes. The study compares different versions
+        of the tutor; which one you get is decided at random.
       </p>
 
       <div className="facts" data-layout="two-by-two">
@@ -84,8 +85,9 @@ export default function StudyConsent({
           <p className="info-sub">Also:</p>
           <ul>
             <Row icon={<PulseIcon />}>
-              Your quiz and questionnaire answers, your answers to the problems, how long each
-              took, the hints you asked for and your chat with the tutor.
+              Your quiz and questionnaire answers (including anything you type in the optional
+              comment boxes), your answers to the problems, how long each took, the hints you
+              asked for and your chat with the tutor.
             </Row>
           </ul>
         </div>
